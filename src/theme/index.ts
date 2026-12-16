@@ -47,3 +47,29 @@ export function useColors(): Colors {
 
 /** Sabit bir genişlik sınırı: web'de içerik telefon genişliğini aşmasın. */
 export const MAX_WIDTH = 720;
+
+/** Hareket: süreler (ms), yaylar ve basınca küçülme oranı (SİPİNDEN tema dosyasından). */
+export const motion = {
+  duration: tema.motion.duration,
+  spring: tema.motion.spring,
+  pressScale: tema.motion.pressScale,
+  staggerMs: tema.motion.staggerMs,
+  staggerMax: tema.motion.staggerMax,
+} as const;
+
+/**
+ * Degradeler: yalnızca tema renklerinden. expo-linear-gradient `colors` dizisi olarak verilir.
+ * scrim: fotoğraf üstü yazı için alttan koyulaşan örtü. brand: kırmızıdan koyu kırmızıya.
+ */
+export function gradients(c: Colors) {
+  return {
+    scrim: ['rgba(0,0,0,0)', 'rgba(0,0,0,0.25)', 'rgba(0,0,0,0.78)'] as const,
+    scrimTop: ['rgba(0,0,0,0.45)', 'rgba(0,0,0,0)'] as const,
+    brand: [c.brand, c.brandDeep] as const,
+  };
+}
+
+/** Koyu tema açık mı (kenarlık gibi yalnızca koyu temada gereken ayrıntılar için). */
+export function useIsDark() {
+  return useColorScheme() === 'dark';
+}

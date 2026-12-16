@@ -1,6 +1,10 @@
-import { ActivityIndicator, Pressable, StyleSheet, type ViewStyle } from 'react-native';
+import type { AndroidSymbol } from 'expo-symbols';
+import { useState } from 'react';
+import { ActivityIndicator, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { radius, shadow, size, space, useColors } from '@/theme';
+import { Icon, type SFSymbol } from './icon';
+import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
 type Variant = 'primary' | 'secondary' | 'outline' | 'text' | 'premium';
@@ -14,10 +18,13 @@ type Props = {
   disabled?: boolean;
   loading?: boolean;
   style?: ViewStyle;
+  /** İsteğe bağlı simge (başlığın solunda). */
+  icon?: { ios: SFSymbol; md: AndroidSymbol };
 };
 
-export function Button({ title, onPress, variant = 'primary', size: sz = 'md', disabled, loading, style }: Props) {
+export function Button({ title, onPress, variant = 'primary', size: sz = 'md', disabled, loading, style, icon }: Props) {
   const c = useColors();
+  const [pressed, setPressed] = useState(false);
   const height = sz === 'lg' ? size.buttonHLg : sz === 'md' ? size.buttonHMd : size.buttonHSm;
 
   const palette = {
@@ -27,13 +34,17 @@ export function Button({ title, onPress, variant = 'primary', size: sz = 'md', d
     text: { bg: 'transparent', bgPressed: c.brandWash, fg: c.brandText, border: 'transparent' },
     premium: { bg: c.gold, bgPressed: c.gold, fg: c.onGold, border: 'transparent' },
   }[variant];
+  const fg = disabled ? c.inkDisabled : palette.fg;
 
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
       onPress={onPress}
+      haptic="light"
       disabled={disabled || loading}
-      style={({ pressed }) => [
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={[
         styles.base,
         {
           height,
@@ -49,13 +60,14 @@ export function Button({ title, onPress, variant = 'primary', size: sz = 'md', d
       {loading ? (
         <ActivityIndicator color={palette.fg} />
       ) : (
-        <Text
-          variant={sz === 'lg' ? 'buttonLg' : sz === 'sm' ? 'label' : 'button'}
-          style={{ color: disabled ? c.inkDisabled : palette.fg }}>
-          {title}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+          {icon ? <Icon ios={icon.ios} md={icon.md} size={sz === 'sm' ? 16 : 18} color={fg} /> : null}
+          <Text variant={sz === 'lg' ? 'buttonLg' : sz === 'sm' ? 'label' : 'button'} style={{ color: fg }}>
+            {title}
+          </Text>
+        </View>
       )}
-    </Pressable>
+    </PressableScale>
   );
 }
 

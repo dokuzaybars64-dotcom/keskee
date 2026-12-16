@@ -139,7 +139,7 @@
       "fontFamily": "PlusJakartaSans_800ExtraBold",
       "fontSize": 11,
       "lineHeight": 14,
-      "letterSpacing": 1.0
+      "letterSpacing": 1
     }
   },
   "spacing": {
@@ -197,5 +197,28 @@
       },
       "elevation": 8
     }
+  },
+  "motion": {
+    "not": "Animasyon süreleri (ms) ve yay ayarları. Reanimated withTiming / withSpring ile kullanılır.",
+    "duration": {
+      "fast": 150,
+      "base": 250,
+      "slow": 400
+    },
+    "spring": {
+      "press": {
+        "damping": 18,
+        "stiffness": 320,
+        "mass": 0.6
+      },
+      "gentle": {
+        "damping": 20,
+        "stiffness": 180,
+        "mass": 1
+      }
+    },
+    "pressScale": 0.97,
+    "staggerMs": 40,
+    "staggerMax": 8
   }
 }

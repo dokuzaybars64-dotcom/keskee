@@ -4,6 +4,8 @@ import { BottomTabBarHeightContext } from 'expo-router/tabs';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MAX_WIDTH, space, useColors } from '@/theme';
+import { Icon } from './icon';
+import { PressableScale, type PressableScaleProps } from './pressable-scale';
 import { Text } from './text';
 
 export function Screen({ children, scroll = true, contentStyle }: { children: ReactNode; scroll?: boolean; contentStyle?: ViewStyle }) {
@@ -34,14 +36,35 @@ export function Screen({ children, scroll = true, contentStyle }: { children: Re
   );
 }
 
-export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+/** Bölüm: isteğe bağlı küçük üst etiket (overline), başlık ve sağda eylem (ör. Tümünü gör). */
+export function Section({ title, overline, action, children }: { title: string; overline?: string; action?: ReactNode; children: ReactNode }) {
   return (
     <View style={{ gap: space[3] }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text variant="title2">{title}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: space[3] }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          {overline ? (
+            <Text variant="overline" color="brandText">
+              {overline}
+            </Text>
+          ) : null}
+          <Text variant="title2">{title}</Text>
+        </View>
         {action}
       </View>
       {children}
     </View>
+  );
+}
+
+/** "Tümünü gör" gibi bölüm eylemi: metin ve sağ ok simgesi. Link asChild içinde kullanılabilir. */
+export function SectionAction({ label, onPress, ...rest }: { label: string; onPress?: () => void } & Omit<PressableScaleProps, 'children'>) {
+  const c = useColors();
+  return (
+    <PressableScale accessibilityRole="link" hitSlop={8} onPress={onPress} {...rest} style={{ flexDirection: 'row', alignItems: 'center', gap: 2, paddingVertical: space[1] }}>
+      <Text variant="label" color="brandText">
+        {label}
+      </Text>
+      <Icon ios="chevron.right" md="chevron_right" size={14} color={c.brandText} weight="semibold" />
+    </PressableScale>
   );
 }
