@@ -1,0 +1,80 @@
+import { Redirect, router } from 'expo-router';
+import { useState } from 'react';
+import { View } from 'react-native';
+
+import { Button } from '@/components/button';
+import { Chip } from '@/components/chip';
+import { Screen } from '@/components/screen';
+import { Text } from '@/components/text';
+import { TextField } from '@/components/text-field';
+import type { CampaignType } from '@/data';
+import { useAuth } from '@/lib/auth';
+import { radius, space, useColors } from '@/theme';
+
+const types: { id: CampaignType; label: string }[] = [
+  { id: 'yuzde', label: 'Yüzde indirim' },
+  { id: 'sabit-fiyat', label: 'Sabit fiyat' },
+  { id: 'bir-alana-bir', label: '1 alana 1 bedava' },
+  { id: 'diger', label: 'Diğer' },
+];
+
+const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+export default function NewCampaign() {
+  const c = useColors();
+  const { user } = useAuth();
+  const [f, setF] = useState({ title: '', description: '', type: 'yuzde' as CampaignType, value: '', startsAt: '', endsAt: '', conditions: '' });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [sent, setSent] = useState(false);
+  if (!user || user.role !== 'isyeri') return <Redirect href="/isyeri/giris" />;
+
+  const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
+  const needsValue = f.type === 'yuzde' || f.type === 'sabit-fiyat';
+
+  const submit = () => {
+    const e: Record<string, string> = {};
+    if (f.title.trim().length < 5) e.title = 'Başlık en az 5 karakter olmalı.';
+    if (needsValue && !(Number(f.value) > 0)) e.value = f.type === 'yuzde' ? 'İndirim yüzdesini yazın.' : 'Fiyatı TL olarak yazın.';
+    if (f.type === 'yuzde' && Number(f.value) > 100) e.value = 'Yüzde 100\'den büyük olamaz.';
+    if (!isDate(f.startsAt)) e.startsAt = 'Tarihi YYYY-AA-GG biçiminde yazın.';
+    if (!isDate(f.endsAt)) e.endsAt = 'Tarihi YYYY-AA-GG biçiminde yazın.';
+    else if (isDate(f.startsAt) && f.endsAt < f.startsAt) e.endsAt = 'Bitiş, başlangıçtan önce olamaz.';
+    setErrors(e);
+    if (Object.keys(e).length) return;
+    setSent(true);
+  };
+
+  if (sent) {
+    return (
+      <Screen>
+        <View style={{ backgroundColor: c.successSoft, borderRadius: radius.xl, padding: space[6], gap: space[3] }}>
+          <Text variant="title2" color="success">Kampanya onaya gönderildi</Text>
+          <Text>“{f.title}” yönetici onayından sonra ana sayfada ve ilçe listesinde görünecek.</Text>
+        </View>
+        <Button title="Panele dön" onPress={() => router.back()} />
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen>
+      <TextField label="Başlık" value={f.title} onChangeText={set('title')} error={errors.title} placeholder="Örn. Filtre kahve %30 indirimli" />
+      <TextField label="Açıklama" value={f.description} onChangeText={set('description')} multiline />
+      <View style={{ gap: space[2] }}>
+        <Text variant="label">Kampanya türü</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+          {types.map((t) => <Chip key={t.id} label={t.label} selected={f.type === t.id} onPress={() => set('type')(t.id)} />)}
+        </View>
+      </View>
+      {needsValue ? (
+        <TextField label={f.type === 'yuzde' ? 'İndirim (%)' : 'Fiyat (TL)'} value={f.value} onChangeText={set('value')} error={errors.value} keyboardType="numeric" />
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: space[3] }}>
+        <View style={{ flex: 1 }}><TextField label="Başlangıç" value={f.startsAt} onChangeText={set('startsAt')} error={errors.startsAt} placeholder="2026-12-20" /></View>
+        <View style={{ flex: 1 }}><TextField label="Bitiş" value={f.endsAt} onChangeText={set('endsAt')} error={errors.endsAt} placeholder="2027-01-20" /></View>
+      </View>
+      <TextField label="Koşullar (isteğe bağlı)" value={f.conditions} onChangeText={set('conditions')} />
+      <Button title="Onaya gönder" size="lg" onPress={submit} />
+    </Screen>
+  );
+}

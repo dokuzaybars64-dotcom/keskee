@@ -1,0 +1,201 @@
+{
+  "ad": "SİPİNDEN tema",
+  "surum": 1,
+  "not": "React Native / Expo için düz değerler. Renkler açık (light) ve koyu (dark) tema için ayrı.",
+  "colors": {
+    "light": {
+      "brand": "#e30a17",
+      "brandPressed": "#b8000f",
+      "brandDeep": "#9e0f16",
+      "brandInk": "#9e0f16",
+      "brandText": "#c4000f",
+      "brandSoft": "#ffe1df",
+      "brandWash": "#fff4f3",
+      "onBrand": "#ffffff",
+      "gold": "#f2b705",
+      "goldText": "#7a5c00",
+      "goldSoft": "#fff3cc",
+      "onGold": "#1c1500",
+      "success": "#1e7a3a",
+      "successSoft": "#e6f4ea",
+      "warning": "#9a5b00",
+      "warningSoft": "#fff1d6",
+      "danger": "#b3261e",
+      "dangerSoft": "#fce4e2",
+      "info": "#1d5fbf",
+      "infoSoft": "#e5eefb",
+      "surface": "#ffffff",
+      "surfaceRaised": "#ffffff",
+      "surfaceSunken": "#f7f2f1",
+      "line": "#eadbd9",
+      "lineStrong": "#998886",
+      "ink": "#141414",
+      "inkMuted": "#665d5c",
+      "inkDisabled": "#ada3a2",
+      "fillDisabled": "#efe8e7",
+      "focus": "#e30a17",
+      "scrim": "rgba(20,10,11,0.56)"
+    },
+    "dark": {
+      "brand": "#e30a17",
+      "brandPressed": "#b8000f",
+      "brandDeep": "#7a0a10",
+      "brandInk": "#f7efee",
+      "brandText": "#ff7a75",
+      "brandSoft": "#4a1215",
+      "brandWash": "#241617",
+      "onBrand": "#ffffff",
+      "gold": "#f2b705",
+      "goldText": "#f5cc4d",
+      "goldSoft": "#3a2e0a",
+      "onGold": "#1c1500",
+      "success": "#4cc77a",
+      "successSoft": "#123222",
+      "warning": "#f2a93b",
+      "warningSoft": "#3a2a0e",
+      "danger": "#ff8a80",
+      "dangerSoft": "#3d1614",
+      "info": "#7db0ff",
+      "infoSoft": "#14233d",
+      "surface": "#141011",
+      "surfaceRaised": "#1f191a",
+      "surfaceSunken": "#0d0a0b",
+      "line": "#3a2f30",
+      "lineStrong": "#84716f",
+      "ink": "#f7efee",
+      "inkMuted": "#b8a9a8",
+      "inkDisabled": "#6e6263",
+      "fillDisabled": "#2a2223",
+      "focus": "#ff7a75",
+      "scrim": "rgba(0,0,0,0.64)"
+    }
+  },
+  "fontFamily": {
+    "400": "PlusJakartaSans_400Regular",
+    "500": "PlusJakartaSans_500Medium",
+    "600": "PlusJakartaSans_600SemiBold",
+    "700": "PlusJakartaSans_700Bold",
+    "800": "PlusJakartaSans_800ExtraBold"
+  },
+  "typography": {
+    "display": {
+      "fontFamily": "PlusJakartaSans_800ExtraBold",
+      "fontSize": 32,
+      "lineHeight": 38,
+      "letterSpacing": -0.5
+    },
+    "title1": {
+      "fontFamily": "PlusJakartaSans_800ExtraBold",
+      "fontSize": 26,
+      "lineHeight": 32,
+      "letterSpacing": -0.3
+    },
+    "title2": {
+      "fontFamily": "PlusJakartaSans_700Bold",
+      "fontSize": 20,
+      "lineHeight": 26
+    },
+    "title3": {
+      "fontFamily": "PlusJakartaSans_700Bold",
+      "fontSize": 17,
+      "lineHeight": 22
+    },
+    "bodyLg": {
+      "fontFamily": "PlusJakartaSans_500Medium",
+      "fontSize": 16,
+      "lineHeight": 24
+    },
+    "body": {
+      "fontFamily": "PlusJakartaSans_400Regular",
+      "fontSize": 15,
+      "lineHeight": 22
+    },
+    "bodySm": {
+      "fontFamily": "PlusJakartaSans_500Medium",
+      "fontSize": 13,
+      "lineHeight": 18
+    },
+    "caption": {
+      "fontFamily": "PlusJakartaSans_500Medium",
+      "fontSize": 12,
+      "lineHeight": 16
+    },
+    "buttonLg": {
+      "fontFamily": "PlusJakartaSans_800ExtraBold",
+      "fontSize": 17,
+      "lineHeight": 22
+    },
+    "button": {
+      "fontFamily": "PlusJakartaSans_700Bold",
+      "fontSize": 15,
+      "lineHeight": 20
+    },
+    "label": {
+      "fontFamily": "PlusJakartaSans_600SemiBold",
+      "fontSize": 13,
+      "lineHeight": 18
+    },
+    "overline": {
+      "fontFamily": "PlusJakartaSans_800ExtraBold",
+      "fontSize": 11,
+      "lineHeight": 14,
+      "letterSpacing": 1.0
+    }
+  },
+  "spacing": {
+    "1": 4,
+    "2": 8,
+    "3": 12,
+    "4": 16,
+    "5": 20,
+    "6": 24,
+    "8": 32,
+    "10": 40,
+    "12": 48
+  },
+  "radius": {
+    "sm": 8,
+    "md": 12,
+    "lg": 16,
+    "xl": 24,
+    "pill": 999
+  },
+  "size": {
+    "buttonHLg": 56,
+    "buttonHMd": 48,
+    "buttonHSm": 36,
+    "iconMd": 24
+  },
+  "shadow": {
+    "card": {
+      "shadowColor": "#3C0A0C",
+      "shadowOpacity": 0.08,
+      "shadowRadius": 12,
+      "shadowOffset": {
+        "width": 0,
+        "height": 4
+      },
+      "elevation": 2
+    },
+    "raised": {
+      "shadowColor": "#3C0A0C",
+      "shadowOpacity": 0.12,
+      "shadowRadius": 24,
+      "shadowOffset": {
+        "width": 0,
+        "height": 8
+      },
+      "elevation": 8
+    },
+    "brand": {
+      "shadowColor": "#E30A17",
+      "shadowOpacity": 0.32,
+      "shadowRadius": 20,
+      "shadowOffset": {
+        "width": 0,
+        "height": 8
+      },
+      "elevation": 8
+    }
+  }
+}
