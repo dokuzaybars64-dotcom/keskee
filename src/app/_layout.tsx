@@ -73,7 +73,17 @@ export default function RootLayout() {
           />
           <Stack.Screen name="giris" options={{ title: 'Giriş yap' }} />
           <Stack.Screen name="hesabim" options={{ title: 'Hesabım' }} />
-          <Stack.Screen name="kampanyalar" options={{ title: 'Kampanyalar' }} />
+          <Stack.Screen
+            name="kampanyalar"
+            options={{
+              title: 'Kampanyalar',
+              headerLargeTitleEnabled: true,
+              headerLargeTitleShadowVisible: false,
+              headerStyle: { backgroundColor: c.surface },
+              headerLargeStyle: { backgroundColor: c.surface },
+              headerLargeTitleStyle: { fontFamily: fonts['800'], color: c.ink },
+            }}
+          />
           <Stack.Screen name="oduller" options={{ title: 'Ödüllerim' }} />
           <Stack.Screen name="isyeri/kampanya-yeni" options={{ title: 'Yeni kampanya' }} />
           <Stack.Screen name="yonetici/index" options={{ title: 'Başvurular', headerBackVisible: false }} />
