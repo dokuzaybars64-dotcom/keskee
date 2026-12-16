@@ -191,6 +191,9 @@ export function tl(n: number) {
   return `${s.replace(/\B(?=(\d{3})+(?!\d))/g, '.')} TL`;
 }
 
+/** 12.5 → "12,5" (yüzde gösterimi). */
+export const formatYuzde = (n: number) => String(Math.round(n * 100) / 100).replace('.', ',');
+
 /** "1,5" ya da "1.5" gibi yazılan sayıyı okur; okunamazsa NaN. */
 export function sayiOku(s: string) {
   const t = s.trim().replace(/\s/g, '').replace(',', '.');

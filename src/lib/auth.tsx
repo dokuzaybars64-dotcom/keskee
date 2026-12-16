@@ -40,7 +40,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         ? { id: opts.id ?? 'u-isyeri', name: opts.name ?? 'Yeşilırmak Kafe', email, role }
         : role === 'yonetici'
           ? { id: 'u-yonetici', name: opts.name ?? 'Yönetici', email, role }
-          : { id: 'u-musteri', name: opts.name || email.split('@')[0] || 'Misafir', email, role, districtId: opts.districtId };
+          : // Müşteri kimliği e-postadan: coin cüzdanı ve çark hakları hesaba bağlı kalsın.
+            { id: opts.id ?? `u-m-${email.trim().toLocaleLowerCase('tr')}`, name: opts.name || email.split('@')[0] || 'Misafir', email, role, districtId: opts.districtId };
     setUser(u);
     return u;
   };

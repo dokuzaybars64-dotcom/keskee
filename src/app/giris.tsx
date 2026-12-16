@@ -13,6 +13,7 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { categories } from '@/data';
+import { useCuzdan } from '@/ekosistem/cuzdan';
 import { homeOf, useAuth } from '@/lib/auth';
 import { useBasvurular, type BelgeDosyasi } from '@/lib/basvurular';
 import { isEmail } from '@/lib/validate';
@@ -28,6 +29,7 @@ export default function SignIn() {
   const c = useColors();
   const { signIn } = useAuth();
   const { basvurular, ekle } = useBasvurular();
+  const { kazan } = useCuzdan();
   const params = useLocalSearchParams<{ mod?: string; tur?: string }>();
   const [mode, setMode] = useState<'giris' | 'kayit'>(params.mod === 'kayit' ? 'kayit' : 'giris');
   const [tur, setTur] = useState<Tur>(params.tur === 'isyeri' ? 'isyeri' : 'musteri');
@@ -76,7 +78,9 @@ export default function SignIn() {
     if (Object.keys(e).length) return;
 
     if (tur === 'musteri') {
-      signIn(f.email, 'musteri', { name: f.name.trim(), districtId });
+      const u = signIn(f.email, 'musteri', { name: f.name.trim(), districtId });
+      // Kayıt hediyesi (miktar yönetici ayarlarından; hesap başına bir kez).
+      kazan(u.id, 'kayit');
       router.replace(homeOf('musteri'));
       return;
     }

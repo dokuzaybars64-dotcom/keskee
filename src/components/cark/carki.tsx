@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
-import { oduller, type DilimRengi } from '@/lib/cark';
+import type { OdulTuru } from '@/ekosistem/ayarlar';
 import { fonts, useColors } from '@/theme';
 
 export const DONUS_SURESI = 4600;
@@ -18,12 +18,15 @@ const nokta = (m: number, r: number, aci: number) => {
   return `${m + r * Math.sin(rad)} ${m - r * Math.cos(rad)}`;
 };
 
-/** Haftalık ödül çarkı: kırmızı dilimler, büyük ödül altın, boş dilim açık renk. */
-export const Carki = forwardRef<CarkiRef, { boyut: number }>(function Carki({ boyut }, ref) {
+/** Çarktaki bir dilim: kimlik, kısa yazı, okunur ad ve tür (rengi türü belirler). */
+export type CarkDilimi = { id: string; kisa: string; ad: string; tur: OdulTuru };
+
+/** Ödül çarkı: coin kırmızı, işyeri ödülü koyu kırmızı, Plus altın, "tekrar dene" açık renk. */
+export const Carki = forwardRef<CarkiRef, { boyut: number; dilimler: CarkDilimi[] }>(function Carki({ boyut, dilimler: oduller }, ref) {
   const c = useColors();
   const aci = useSharedValue(0);
   const donen = useAnimatedStyle(() => ({ transform: [{ rotate: `${aci.get()}deg` }] }));
-  const dilimAcisi = 360 / oduller.length;
+  const dilimAcisi = 360 / Math.max(1, oduller.length);
   const m = boyut / 2;
   const r = m - 10;
 
@@ -37,22 +40,22 @@ export const Carki = forwardRef<CarkiRef, { boyut: number }>(function Carki({ bo
     },
   }));
 
-  const renk: Record<DilimRengi, { zemin: string; yazi: string }> = {
-    brand: { zemin: c.brand, yazi: c.onBrand },
-    deep: { zemin: c.brandDeep, yazi: c.onBrand },
-    gold: { zemin: c.gold, yazi: c.onGold },
-    bos: { zemin: c.brandWash, yazi: c.brandText },
+  const renk: Record<OdulTuru, { zemin: string; yazi: string }> = {
+    coin: { zemin: c.brand, yazi: c.onBrand },
+    isyeri: { zemin: c.brandDeep, yazi: c.onBrand },
+    'plus-gunu': { zemin: c.gold, yazi: c.onGold },
+    tekrar: { zemin: c.brandWash, yazi: c.brandText },
   };
 
   return (
-    <View style={{ width: boyut, height: boyut + 14, alignItems: 'center' }} accessibilityRole="image" accessibilityLabel={`Ödül çarkı: ${oduller.map((o) => o.baslik).join(', ')}`}>
+    <View style={{ width: boyut, height: boyut + 14, alignItems: 'center' }} accessibilityRole="image" accessibilityLabel={`Ödül çarkı: ${oduller.map((o) => o.ad).join(', ')}`}>
       <Animated.View style={[{ width: boyut, height: boyut, marginTop: 14 }, donen]}>
         <Svg width={boyut} height={boyut}>
           <Circle cx={m} cy={m} r={m - 2} fill={c.brandDeep} />
           {oduller.map((o, i) => {
             const a0 = i * dilimAcisi;
             const a1 = a0 + dilimAcisi;
-            const t = renk[o.renk];
+            const t = renk[o.tur];
             return (
               <G key={o.id}>
                 <Path d={`M ${m} ${m} L ${nokta(m, r, a0)} A ${r} ${r} 0 0 1 ${nokta(m, r, a1)} Z`} fill={t.zemin} stroke={c.surface} strokeWidth={2} />
@@ -61,7 +64,7 @@ export const Carki = forwardRef<CarkiRef, { boyut: number }>(function Carki({ bo
                     x={m}
                     y={m - r * 0.66}
                     fill={t.yazi}
-                    fontSize={boyut < 300 ? 13 : 15}
+                    fontSize={(boyut < 300 ? 13 : 15) - (o.kisa.length > 8 ? 2 : 0)}
                     fontFamily={fonts['800']}
                     fontWeight="800"
                     textAnchor="middle">

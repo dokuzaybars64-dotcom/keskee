@@ -1,0 +1,294 @@
+/**
+ * MÜŞTERİ CÜZDANI (GEÇİCİ). Coin bakiyesi ve hareketleri, keskee Plus üyeliği, günlük çark hakları ve
+ * çarktan kazanılan işyeri ödülleri (kuponlar). Sunucu bağlanana kadar telefonda saklanır.
+ *
+ * Kurallar (ayarlardan okunur): coin süresizdir, parayla satılmaz, başka kullanıcıya aktarılmaz.
+ * Kazanım limitleri ve Plus çarpanı burada uygulanır; Plus ve çark ödemesiz (önizleme) çalışır.
+ */
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+
+import { useAuth } from '@/lib/auth';
+import { ayAnahtari, ayEkle, gunAnahtari, gunEkle, gunlukHak, type Ayarlar } from './ayarlar';
+import { useAyarlar } from './ayarlar-context';
+import { ANAHTAR, depo } from './depo';
+
+export type HareketTuru = 'kayit' | 'kampanya' | 'yorum' | 'davet' | 'seri' | 'ilce' | 'cark' | 'plus-hediye' | 'ek-hak';
+
+export type Hareket = { id: string; tarih: string; miktar: number; aciklama: string; tur: HareketTuru };
+
+export type PlusPlani = 'aylik' | 'yillik' | 'deneme' | 'cark';
+
+export type Kupon = {
+  id: string;
+  odulId: string;
+  baslik: string;
+  businessId: string;
+  kod: string;
+  kazanildi: string; // ISO
+  sonGun: string; // ISO, kazanıldıktan 7 gün sonra
+  kullanildi?: string; // ISO
+  /** Kazanıldığı andaki keskee payı (yüzde); ortak karşılanan ödüllerin hesabı için. */
+  keskeePayi?: number;
+};
+
+export type Cuzdan = {
+  bakiye: number;
+  hareketler: Hareket[];
+  plus?: { plan: PlusPlani; bitis: string };
+  denemeKullanildi?: boolean;
+  /** Plus aylık hediye coin'in verildiği son ay (YYYY-MM). */
+  hediyeAyi?: string;
+  kayitOdulu?: boolean;
+  cark: { gun: string; kullanilan: number; ekHak: number };
+  /** Kampanya kullanımı günlük sayaç. */
+  kampanya: { gun: string; adet: number; isyerleri: string[] };
+  davet: { ay: string; adet: number };
+  ilceler: string[];
+  kuponlar: Kupon[];
+};
+
+export type Olay = 'kayit' | 'kampanya' | 'yorum' | 'davet' | 'seri' | 'ilce';
+export type KazanimSonucu = { miktar: number } | { hata: string };
+
+const bosCuzdan = (): Cuzdan => ({
+  bakiye: 0,
+  hareketler: [],
+  cark: { gun: '', kullanilan: 0, ekHak: 0 },
+  kampanya: { gun: '', adet: 0, isyerleri: [] },
+  davet: { ay: '', adet: 0 },
+  ilceler: [],
+  kuponlar: [],
+});
+
+const plusAktifMi = (c: Cuzdan, simdi = new Date()) => !!c.plus && gunAnahtari(simdi) <= c.plus.bitis;
+
+const hareket = (miktar: number, aciklama: string, tur: HareketTuru): Hareket => ({
+  id: `h-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+  tarih: new Date().toISOString(),
+  miktar,
+  aciklama,
+  tur,
+});
+
+const ekle = (c: Cuzdan, h: Hareket): Cuzdan => ({ ...c, bakiye: c.bakiye + h.miktar, hareketler: [h, ...c.hareketler].slice(0, 200) });
+
+/** Plus aktifse ve bu ay verilmediyse aylık hediyeyi ekler. */
+function hediyeVer(c: Cuzdan, a: Ayarlar): Cuzdan {
+  const ay = ayAnahtari();
+  if (!plusAktifMi(c) || c.hediyeAyi === ay || a.kazanim.plusAylikHediye <= 0) return c;
+  return { ...ekle(c, hareket(a.kazanim.plusAylikHediye, 'keskee Plus aylık hediyesi', 'plus-hediye')), hediyeAyi: ay };
+}
+
+const olayAciklamasi: Record<Olay, string> = {
+  kayit: 'Kayıt hediyesi',
+  kampanya: 'Kampanya kullanımı',
+  yorum: 'Yorum',
+  davet: 'Arkadaş daveti',
+  seri: 'Haftalık seri',
+  ilce: 'Yeni ilçe keşfi',
+};
+
+type Ctx = {
+  hazir: boolean;
+  cuzdan: (userId?: string) => Cuzdan;
+  plusAktif: (userId?: string) => boolean;
+  /** Kurallara ve limitlere göre coin kazandırır. */
+  kazan: (userId: string, olay: Olay, opts?: { businessId?: string; districtId?: string; aciklama?: string }) => KazanimSonucu;
+  /** Çark ödülü gibi doğrudan coin ekler (çarpan uygulanmaz). */
+  coinEkle: (userId: string, miktar: number, aciklama: string, tur: HareketTuru) => void;
+  /** Bugünkü çark hakları. */
+  carkHakki: (userId?: string) => { gunluk: number; kullanilan: number; ekHak: number; kalan: number };
+  /** Bir hak düşer; hak yoksa false. */
+  carkHakKullan: (userId: string) => boolean;
+  /** Coin karşılığı 1 ek çevirme hakkı alır. */
+  ekHakAl: (userId: string) => KazanimSonucu;
+  plusBaslat: (userId: string, plan: Exclude<PlusPlani, 'cark'>) => void;
+  plusGunuEkle: (userId: string, gun: number) => void;
+  plusIptal: (userId: string) => void;
+  kuponEkle: (userId: string, k: Kupon) => void;
+  kuponKullan: (userId: string, kuponId: string) => void;
+  /** Yalnızca geliştirme: bugünkü çark haklarını yeniler. */
+  hakkiYenile: (userId: string) => void;
+};
+
+const CuzdanContext = createContext<Ctx | null>(null);
+
+export function CuzdanProvider({ children }: { children: ReactNode }) {
+  const { ayarlar } = useAyarlar();
+  const { user } = useAuth();
+  const [cuzdanlar, setCuzdanlar] = useState<Record<string, Cuzdan>>({});
+  const [hazir, setHazir] = useState(false);
+  const ilk = useRef(true);
+  // Güncelleyiciler en son ayarları okusun (kapanış eski değerde kalmasın).
+  const ayarRef = useRef(ayarlar);
+  useEffect(() => {
+    ayarRef.current = ayarlar;
+  }, [ayarlar]);
+  // Aynı karede art arda çağrılara doğru sonuç verebilmek için anlık kopya.
+  const anlik = useRef(cuzdanlar);
+
+  useEffect(() => {
+    depo.oku<Record<string, Cuzdan>>(ANAHTAR.cuzdanlar).then((k) => {
+      if (k) {
+        // Eski kayıtta eksik alanlar varsayılanla tamamlansın.
+        const tam = Object.fromEntries(Object.entries(k).map(([id, c]) => [id, { ...bosCuzdan(), ...c }]));
+        anlik.current = tam;
+        setCuzdanlar(tam);
+      }
+      setHazir(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!hazir) return;
+    if (ilk.current) {
+      ilk.current = false;
+      return;
+    }
+    depo.yaz(ANAHTAR.cuzdanlar, cuzdanlar);
+  }, [cuzdanlar, hazir]);
+
+  const al = useCallback((id?: string) => (id ? (anlik.current[id] ?? bosCuzdan()) : bosCuzdan()), []);
+
+  const yaz = useCallback((id: string, f: (c: Cuzdan) => Cuzdan) => {
+    const yeni = f(anlik.current[id] ?? bosCuzdan());
+    anlik.current = { ...anlik.current, [id]: yeni };
+    setCuzdanlar(anlik.current);
+  }, []);
+
+  // Plus üyesine ayda bir hediye coin.
+  useEffect(() => {
+    if (!hazir || user?.role !== 'musteri') return;
+    const c = al(user.id);
+    const y = hediyeVer(c, ayarlar);
+    if (y !== c) yaz(user.id, () => y);
+  }, [hazir, user, ayarlar, al, yaz]);
+
+  const kazan = useCallback<Ctx['kazan']>(
+    (id, olay, opts = {}) => {
+      const a = ayarRef.current;
+      const k = a.kazanim;
+      const c = al(id);
+      const bugun = gunAnahtari();
+      let taban = 0;
+      let sonra = (x: Cuzdan) => x;
+
+      if (olay === 'kayit') {
+        if (c.kayitOdulu) return { hata: 'Kayıt hediyesi daha önce verildi.' };
+        taban = k.kayit;
+        sonra = (x) => ({ ...x, kayitOdulu: true });
+      } else if (olay === 'kampanya') {
+        const sayac = c.kampanya.gun === bugun ? c.kampanya : { gun: bugun, adet: 0, isyerleri: [] };
+        if (sayac.adet >= k.kampanyaGunluk) return { hata: `Bugün kampanya kullanımından en fazla ${k.kampanyaGunluk} kez kazanılabilir.` };
+        const ayni = sayac.isyerleri.filter((b) => b === opts.businessId).length;
+        if (opts.businessId && ayni >= k.kampanyaAyniIsyeriGunluk)
+          return { hata: `Aynı işyerinden günde en fazla ${k.kampanyaAyniIsyeriGunluk} kez kazanılabilir.` };
+        taban = k.kampanya;
+        sonra = (x) => ({ ...x, kampanya: { gun: bugun, adet: sayac.adet + 1, isyerleri: [...sayac.isyerleri, opts.businessId ?? ''] } });
+      } else if (olay === 'davet') {
+        const ay = ayAnahtari();
+        const sayac = c.davet.ay === ay ? c.davet : { ay, adet: 0 };
+        if (sayac.adet >= k.davetAylik) return { hata: `Ayda en fazla ${k.davetAylik} davetten kazanılabilir.` };
+        taban = k.davetEden;
+        sonra = (x) => ({ ...x, davet: { ay, adet: sayac.adet + 1 } });
+      } else if (olay === 'ilce') {
+        if (!opts.districtId || c.ilceler.includes(opts.districtId)) return { hata: 'Bu ilçe daha önce keşfedildi.' };
+        taban = k.yeniIlce;
+        sonra = (x) => ({ ...x, ilceler: [...x.ilceler, opts.districtId!] });
+      } else {
+        taban = olay === 'yorum' ? k.yorum : k.haftalikSeri;
+      }
+
+      const miktar = Math.round(taban * (plusAktifMi(c) ? k.plusCarpan : 1));
+      if (miktar <= 0) return { hata: 'Bu işlem için coin kazanımı kapalı.' };
+      yaz(id, (x) => sonra(ekle(x, hareket(miktar, opts.aciklama ?? olayAciklamasi[olay], olay))));
+      return { miktar };
+    },
+    [al, yaz],
+  );
+
+  const carkHakki = useCallback<Ctx['carkHakki']>(
+    (id) => {
+      const c = al(id);
+      const gunluk = gunlukHak(ayarlar, plusAktifMi(c));
+      const bugun = c.cark.gun === gunAnahtari();
+      const kullanilan = bugun ? c.cark.kullanilan : 0;
+      const ekHak = c.cark.ekHak;
+      return { gunluk, kullanilan, ekHak, kalan: Math.max(0, gunluk - kullanilan) + ekHak };
+    },
+    // cuzdanlar: hak değişince yeniden hesaplansın.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [al, ayarlar, cuzdanlar],
+  );
+
+  const value = useMemo<Ctx>(
+    () => ({
+      hazir,
+      cuzdan: (id) => (id ? (cuzdanlar[id] ?? bosCuzdan()) : bosCuzdan()),
+      plusAktif: (id) => !!id && plusAktifMi(cuzdanlar[id] ?? bosCuzdan()),
+      kazan,
+      coinEkle: (id, miktar, aciklama, tur) => yaz(id, (c) => ekle(c, hareket(miktar, aciklama, tur))),
+      carkHakki,
+      carkHakKullan: (id) => {
+        const c = al(id);
+        const bugun = gunAnahtari();
+        const gunluk = gunlukHak(ayarRef.current, plusAktifMi(c));
+        const kullanilan = c.cark.gun === bugun ? c.cark.kullanilan : 0;
+        if (kullanilan < gunluk) {
+          yaz(id, (x) => ({ ...x, cark: { gun: bugun, kullanilan: kullanilan + 1, ekHak: x.cark.ekHak } }));
+          return true;
+        }
+        if (c.cark.ekHak > 0) {
+          yaz(id, (x) => ({ ...x, cark: { gun: bugun, kullanilan, ekHak: x.cark.ekHak - 1 } }));
+          return true;
+        }
+        return false;
+      },
+      ekHakAl: (id) => {
+        const a = ayarRef.current;
+        if (!a.cark.coinleEkHak) return { hata: 'Coin ile ek hak şu an kapalı.' };
+        const c = al(id);
+        if (c.bakiye < a.cark.ekHakBedeli) return { hata: `Yeterli ${a.coin.ad} yok.` };
+        yaz(id, (x) => ({
+          ...ekle(x, hareket(-a.cark.ekHakBedeli, 'Çark ek hakkı', 'ek-hak')),
+          cark: { ...x.cark, ekHak: x.cark.ekHak + 1 },
+        }));
+        return { miktar: a.cark.ekHakBedeli };
+      },
+      plusBaslat: (id, plan) =>
+        yaz(id, (c) => {
+          const a = ayarRef.current;
+          const bitis = plan === 'yillik' ? ayEkle(12) : plan === 'aylik' ? ayEkle(1) : gunEkle(a.fiyat.plusDenemeGun);
+          const y: Cuzdan = { ...c, plus: { plan, bitis: gunAnahtari(bitis) }, denemeKullanildi: c.denemeKullanildi || plan === 'deneme' };
+          return hediyeVer(y, a);
+        }),
+      plusGunuEkle: (id, gun) =>
+        yaz(id, (c) => {
+          const temel = plusAktifMi(c) ? new Date(c.plus!.bitis + 'T12:00:00') : new Date();
+          return { ...c, plus: { plan: c.plus && plusAktifMi(c) ? c.plus.plan : 'cark', bitis: gunAnahtari(gunEkle(gun, temel)) } };
+        }),
+      plusIptal: (id) => yaz(id, (c) => ({ ...c, plus: undefined })),
+      kuponEkle: (id, k) => yaz(id, (c) => ({ ...c, kuponlar: [k, ...c.kuponlar] })),
+      kuponKullan: (id, kuponId) =>
+        yaz(id, (c) => ({ ...c, kuponlar: c.kuponlar.map((k) => (k.id === kuponId ? { ...k, kullanildi: new Date().toISOString() } : k)) })),
+      hakkiYenile: (id) => yaz(id, (c) => ({ ...c, cark: { gun: '', kullanilan: 0, ekHak: c.cark.ekHak } })),
+    }),
+    [hazir, cuzdanlar, kazan, carkHakki, al, yaz],
+  );
+
+  return <CuzdanContext.Provider value={value}>{children}</CuzdanContext.Provider>;
+}
+
+export function useCuzdan() {
+  const ctx = useContext(CuzdanContext);
+  if (!ctx) throw new Error('useCuzdan, CuzdanProvider içinde kullanılmalı');
+  return ctx;
+}
+
+/** Giriş yapmış müşterinin cüzdanı (kısayol). */
+export function useBenimCuzdanim() {
+  const { user } = useAuth();
+  const z = useCuzdan();
+  const id = user?.role === 'musteri' ? user.id : undefined;
+  return { userId: id, cuzdan: z.cuzdan(id), plus: z.plusAktif(id), hak: z.carkHakki(id) };
+}

@@ -13,9 +13,10 @@ import { useEffect } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { LaunchOverlay } from '@/components/launch-overlay';
+import { AyarlarProvider } from '@/ekosistem/ayarlar-context';
+import { CuzdanProvider } from '@/ekosistem/cuzdan';
 import { AuthProvider } from '@/lib/auth';
 import { BasvuruProvider } from '@/lib/basvurular';
-import { CarkProvider } from '@/lib/cark';
 import { fonts, useColors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -45,8 +46,9 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
+      <AyarlarProvider>
       <BasvuruProvider>
-      <CarkProvider>
+      <CuzdanProvider>
       <ThemeProvider value={navTheme}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <Stack
@@ -85,14 +87,21 @@ export default function RootLayout() {
             }}
           />
           <Stack.Screen name="oduller" options={{ title: 'Ödüllerim' }} />
+          <Stack.Screen name="plus" options={{ title: 'keskee Plus' }} />
           <Stack.Screen name="isyeri/kampanya-yeni" options={{ title: 'Yeni kampanya' }} />
+          <Stack.Screen name="isyeri/paketler" options={{ title: 'Paketler' }} />
           <Stack.Screen name="yonetici/index" options={{ title: 'Başvurular', headerBackVisible: false }} />
           <Stack.Screen name="yonetici/[id]" options={{ title: 'Başvuru' }} />
+          <Stack.Screen name="yonetici/ayarlar" options={{ title: 'Genel ayarlar' }} />
+          <Stack.Screen name="yonetici/cark" options={{ title: 'Çark ödülleri' }} />
+          <Stack.Screen name="yonetici/isletmeler" options={{ title: 'İşletme ayarları' }} />
+          <Stack.Screen name="yonetici/isletme/[id]" options={{ title: 'İşletme' }} />
         </Stack>
         <LaunchOverlay />
       </ThemeProvider>
-      </CarkProvider>
+      </CuzdanProvider>
       </BasvuruProvider>
+      </AyarlarProvider>
     </AuthProvider>
   );
 }

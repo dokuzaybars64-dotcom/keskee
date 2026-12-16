@@ -27,7 +27,7 @@ export default function Oduller() {
         <EmptyState
           icon={{ ios: 'gift', md: 'redeem' }}
           title="Henüz ödülün yok"
-          description="Haftalık ücretsiz çarkı çevir, anlaşmalı mekanlardan ödül kazan."
+          description="Günlük ücretsiz çarkı çevir, anlaşmalı mekanlardan ödül kazan."
           action={{ title: 'Çarka git', onPress: () => router.back() }}
         />
       </Screen>
