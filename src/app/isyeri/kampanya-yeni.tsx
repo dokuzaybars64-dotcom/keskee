@@ -1,15 +1,19 @@
 import { Redirect, router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Switch, View } from 'react-native';
 
+import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import type { CampaignType } from '@/data';
 import { useAuth } from '@/lib/auth';
 import { useIsletmeHesabi } from '@/lib/basvurular';
+import { useIsletmePaketi } from '@/lib/isletme-paketi';
+import { useKampanyaTalepleri } from '@/lib/kampanya-talepleri';
 import { radius, space, useColors } from '@/theme';
 
 const types: { id: CampaignType; label: string }[] = [
@@ -24,16 +28,20 @@ const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Dat
 export default function NewCampaign() {
   const c = useColors();
   const { user } = useAuth();
-  const { durum } = useIsletmeHesabi();
+  const { durum, ad, basvuru, business } = useIsletmeHesabi();
+  const { ad: paketAdi, bildirimHakki } = useIsletmePaketi();
+  const { ekle } = useKampanyaTalepleri();
   // Onay bekleyen ya da reddedilen iş yeri kampanya yayınlayamaz, yalnızca taslak kaydeder.
   const onayli = durum === 'onayli';
   const [f, setF] = useState({ title: '', description: '', type: 'yuzde' as CampaignType, value: '', startsAt: '', endsAt: '', conditions: '' });
+  const [bildirim, setBildirim] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
   if (!user || user.role !== 'isyeri') return <Redirect href="/giris" />;
 
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const needsValue = f.type === 'yuzde' || f.type === 'sabit-fiyat';
+  const bildirimAcik = bildirimHakki && bildirim;
 
   const submit = () => {
     const e: Record<string, string> = {};
@@ -45,6 +53,22 @@ export default function NewCampaign() {
     else if (isDate(f.startsAt) && f.endsAt < f.startsAt) e.endsAt = 'Bitiş, başlangıçtan önce olamaz.';
     setErrors(e);
     if (Object.keys(e).length) return;
+    ekle({
+      ownerId: user.id,
+      isletmeAdi: ad,
+      businessId: business?.id,
+      businessSlug: business?.slug,
+      districtId: basvuru?.districtId ?? business?.districtId,
+      title: f.title.trim(),
+      description: f.description.trim(),
+      type: f.type,
+      value: needsValue ? Number(f.value) : undefined,
+      startsAt: f.startsAt,
+      endsAt: f.endsAt,
+      conditions: f.conditions.trim() || undefined,
+      status: onayli ? 'onay-bekliyor' : 'taslak',
+      bildirim: bildirimAcik,
+    });
     setSent(true);
   };
 
@@ -59,8 +83,13 @@ export default function NewCampaign() {
               ? 'yönetici onayından sonra ana sayfada ve ilçe listesinde görünecek.'
               : 'taslak olarak kaydedildi. Hesabınız onaylanınca yayına gönderebilirsiniz.'}
           </Text>
+          {onayli && bildirimAcik ? (
+            <Text variant="bodySm" color="inkMuted">
+              Kampanya yayına girdiğinde bildirimi açık müşterilere bildirim gidecek.
+            </Text>
+          ) : null}
         </View>
-        <Button title="Panele dön" onPress={() => router.back()} />
+        <Button title="Kampanyalarıma dön" onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -83,6 +112,42 @@ export default function NewCampaign() {
         <View style={{ flex: 1 }}><TextField label="Bitiş" value={f.endsAt} onChangeText={set('endsAt')} error={errors.endsAt} placeholder="2027-01-20" /></View>
       </View>
       <TextField label="Koşullar (isteğe bağlı)" value={f.conditions} onChangeText={set('conditions')} />
+
+      {/* Bildirim: yalnızca Plus ve Pro paketlerde */}
+      <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.xl, padding: space[4], gap: space[3], opacity: bildirimHakki ? 1 : 0.85 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+          <Icon ios="bell.badge.fill" md="notifications_active" color={bildirimHakki ? c.brand : c.inkDisabled} />
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text variant="label">Müşterilere bildirim gönder</Text>
+            <Text variant="caption" color="inkMuted">
+              {bildirimHakki ? `${paketAdi} paketiniz: kampanya yayına girince gönderilir.` : 'Pro ve Pro Plus paketlerde. Paketinizi İşletmem’den yükseltebilirsiniz.'}
+            </Text>
+          </View>
+          {bildirimHakki ? (
+            <Switch value={bildirim} onValueChange={setBildirim} trackColor={{ true: c.brand }} accessibilityLabel="Müşterilere bildirim gönder" />
+          ) : (
+            <View style={{ alignItems: 'flex-end', gap: space[1] }}>
+              <Icon ios="lock.fill" md="lock" color={c.inkMuted} size={18} />
+              <Badge label="Pro" tone="gold" />
+            </View>
+          )}
+        </View>
+        {bildirimAcik ? (
+          <View style={{ backgroundColor: c.surfaceSunken, borderRadius: radius.lg, padding: space[3], flexDirection: 'row', gap: space[3], alignItems: 'center' }}>
+            <View style={{ width: 36, height: 36, borderRadius: 9, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
+              <Text variant="label" color="onBrand">k</Text>
+            </View>
+            <View style={{ flex: 1, gap: 1 }}>
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <Text variant="label" numberOfLines={1} style={{ flex: 1 }}>{ad}</Text>
+                <Text variant="caption" color="inkMuted">şimdi</Text>
+              </View>
+              <Text variant="bodySm" numberOfLines={2}>{f.title.trim() || 'Kampanya başlığınız burada görünecek'}</Text>
+            </View>
+          </View>
+        ) : null}
+      </View>
+
       <Button title={onayli ? 'Onaya gönder' : 'Taslak olarak kaydet'} size="lg" onPress={submit} />
     </Screen>
   );

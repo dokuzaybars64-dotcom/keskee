@@ -17,6 +17,8 @@ import { AyarlarProvider } from '@/ekosistem/ayarlar-context';
 import { CuzdanProvider } from '@/ekosistem/cuzdan';
 import { AuthProvider } from '@/lib/auth';
 import { BasvuruProvider } from '@/lib/basvurular';
+import { BildirimProvider } from '@/lib/bildirim';
+import { KampanyaTalepProvider } from '@/lib/kampanya-talepleri';
 import { fonts, useColors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -49,6 +51,8 @@ export default function RootLayout() {
       <AyarlarProvider>
       <BasvuruProvider>
       <CuzdanProvider>
+      <BildirimProvider>
+      <KampanyaTalepProvider>
       <ThemeProvider value={navTheme}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <Stack
@@ -99,6 +103,8 @@ export default function RootLayout() {
         </Stack>
         <LaunchOverlay />
       </ThemeProvider>
+      </KampanyaTalepProvider>
+      </BildirimProvider>
       </CuzdanProvider>
       </BasvuruProvider>
       </AyarlarProvider>

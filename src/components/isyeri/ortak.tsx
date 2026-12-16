@@ -7,7 +7,9 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { campaignsOfBusiness, formatDate, type Campaign, type CampaignStatus } from '@/data';
+import { useAuth } from '@/lib/auth';
 import { useBasvurular, useIsletmeHesabi, type BelgeDosyasi } from '@/lib/basvurular';
+import { talepDurumu, useKampanyaTalepleri, type KampanyaTalebi } from '@/lib/kampanya-talepleri';
 import { radius, space, useColors } from '@/theme';
 
 export const kampanyaDurumu: Record<CampaignStatus, { label: string; tone: 'success' | 'warning' | 'neutral' | 'info' }> = {
@@ -37,6 +39,52 @@ export function KampanyaSatiri({ k }: { k: Campaign }) {
       <Text variant="caption" color="inkMuted">
         {formatDate(k.startsAt)} - {formatDate(k.endsAt)}
       </Text>
+    </View>
+  );
+}
+
+/** Giriş yapmış iş yerinin bu oturumda oluşturduğu kampanyalar (yeniden eskiye). */
+export function useTaleplerim(): KampanyaTalebi[] {
+  const { user } = useAuth();
+  const { talepler } = useKampanyaTalepleri();
+  return talepler.filter((t) => t.ownerId === user?.id);
+}
+
+/** İş yerinin yeni oluşturduğu kampanya: durum ve bildirim bilgisiyle. */
+export function TalepSatiri({ t }: { t: KampanyaTalebi }) {
+  const c = useColors();
+  const s = talepDurumu[t.status];
+  const bildirimNotu = !t.bildirim
+    ? null
+    : t.bildirimGonderildi
+      ? 'Bildirim gönderildi'
+      : t.status === 'reddedildi'
+        ? null
+        : 'Yayına girince bildirim gidecek';
+  return (
+    <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.lg, padding: space[4], gap: space[1], backgroundColor: c.surfaceRaised }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
+        <Text variant="title3" style={{ flex: 1 }}>
+          {t.title}
+        </Text>
+        <Badge label={s.label} tone={s.tone} />
+      </View>
+      <Text variant="caption" color="inkMuted">
+        {formatDate(t.startsAt)} - {formatDate(t.endsAt)}
+      </Text>
+      {t.status === 'reddedildi' && t.rejectReason ? (
+        <Text variant="caption" color="danger">
+          Red nedeni: {t.rejectReason}
+        </Text>
+      ) : null}
+      {bildirimNotu ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
+          <Icon ios={t.bildirimGonderildi ? 'bell.fill' : 'bell'} md="notifications" size={14} color={t.bildirimGonderildi ? c.success : c.brandText} />
+          <Text variant="caption" color={t.bildirimGonderildi ? 'success' : 'brandText'}>
+            {bildirimNotu}
+          </Text>
+        </View>
+      ) : null}
     </View>
   );
 }

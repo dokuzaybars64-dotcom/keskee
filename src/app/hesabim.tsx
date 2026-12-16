@@ -1,6 +1,7 @@
 import { Redirect, router, type Href } from 'expo-router';
 import { View } from 'react-native';
 
+import { BildirimTercihleri } from '@/components/bildirim-tercihleri';
 import { Button } from '@/components/button';
 import { VenueCard } from '@/components/cards';
 import { HesapEkosistemi } from '@/components/ekosistem/hesap-ekosistemi';
@@ -31,6 +32,9 @@ export default function Account() {
         </Text>
         <LocationPicker districtId={user.districtId} onChange={setDistrict} />
         {user.districtId ? <Button title="Tüm ilçeleri göster" variant="text" size="sm" onPress={() => setDistrict(undefined)} /> : null}
+      </Section>
+      <Section title="Bildirimler">
+        <BildirimTercihleri />
       </Section>
       <Section title="Favorilerim">
         {favs.length === 0 ? (
