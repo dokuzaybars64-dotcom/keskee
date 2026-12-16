@@ -1,6 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link } from 'expo-router';
-import { Platform, View, type ViewStyle } from 'react-native';
+import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { daysLeft, getCategory, getDistrict, type Business, type Campaign, type CampaignWithBusiness } from '@/data';
 import { useFavorite } from '@/lib/use-favorite';
@@ -52,10 +52,11 @@ export function VenueCard({ business, liveCount, width }: { business: Business; 
     <PressableScale
       accessibilityRole="link"
       accessibilityLabel={`${business.name}, ${getDistrict(business.districtId)?.name}`}
-      style={[
+      // Link asChild (Slot) dizi stil kabul etmez: düzleştir.
+      style={StyleSheet.flatten([
         { width, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: c.surfaceSunken, borderWidth: dark ? 1 : 0, borderColor: c.line } satisfies ViewStyle,
         shadow.card,
-      ]}>
+      ])}>
       <PhotoBox tone={business.photoTones[0]} photo={business.photo} ratio={4 / 5} label={category} />
       <LinearGradient colors={gradients(c).scrim} locations={[0.35, 0.6, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
       {business.premium ? (
@@ -214,7 +215,7 @@ export function FeaturedCard({ campaign, width }: { campaign: CampaignWithBusine
         <PressableScale
           accessibilityRole="link"
           accessibilityLabel={`Öne çıkan: ${campaign.title}, ${b.name}`}
-          style={[{ width, height: Math.round(width * 0.66), borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.surfaceSunken }, shadow.raised]}>
+          style={StyleSheet.flatten([{ width, height: Math.round(width * 0.66), borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.surfaceSunken }, shadow.raised])}>
           <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={null} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
           <LinearGradient colors={gradients(c).scrim} locations={[0.2, 0.5, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
           <View style={{ position: 'absolute', top: space[3], left: space[3], right: space[3], flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>

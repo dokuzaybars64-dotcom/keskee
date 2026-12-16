@@ -1,0 +1,30 @@
+import { Redirect } from 'expo-router';
+import { Tabs } from 'expo-router/tabs';
+
+import { Icon } from '@/components/icon';
+import { homeOf, useAuth } from '@/lib/auth';
+import { fonts, useColors } from '@/theme';
+
+/**
+ * Web için alt menü. NativeTabs'in web karşılığı üstte yüzen bir çubuk çiziyor ve ana sayfa
+ * başlığının üstüne biniyordu; web'de klasik alt sekme çubuğu kullanılır (iOS/Android: _layout.tsx).
+ */
+export default function TabsLayoutWeb() {
+  const c = useColors();
+  const { user } = useAuth();
+  if (user && user.role !== 'musteri') return <Redirect href={homeOf(user.role)} />;
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: c.brand,
+        tabBarInactiveTintColor: c.inkMuted,
+        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line },
+        tabBarLabelStyle: { fontFamily: fonts['600'], fontSize: 11 },
+      }}>
+      <Tabs.Screen name="index" options={{ title: 'Ana sayfa', tabBarIcon: ({ color }) => <Icon ios="house" md="home" color={color} size={24} /> }} />
+      <Tabs.Screen name="kampanyalar" options={{ title: 'Kampanyalar', tabBarIcon: ({ color }) => <Icon ios="tag" md="sell" color={color} size={24} /> }} />
+      <Tabs.Screen name="favoriler" options={{ title: 'Favoriler', tabBarIcon: ({ color }) => <Icon ios="heart" md="favorite" color={color} size={24} /> }} />
+    </Tabs>
+  );
+}
