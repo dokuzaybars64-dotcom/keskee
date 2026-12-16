@@ -1,0 +1,342 @@
+/**
+ * EKOSİSTEM AYARLARI. Fiyatlar, coin adı ve kazanma kuralları, ortak ödül paylaşımı, çark ve
+ * işletme bazındaki kararlar koda gömülmez; yönetici panelinden değiştirilir. Bu dosya yalnızca
+ * modeli, varsayılanları ve saf hesapları içerir (React ya da depolama yok).
+ */
+import type { Business } from '@/data';
+
+/* ---------- Tipler ---------- */
+
+export type OdulTuru = 'coin' | 'plus-gunu' | 'isyeri' | 'tekrar';
+
+export type CarkOdulu = {
+  id: string;
+  /** Ödülün adı (coin ödülünde boş bırakılabilir: "10 keskee coin" gibi otomatik yazılır). */
+  ad: string;
+  /** Çarkın üstündeki kısa yazı; boşsa türünden üretilir. */
+  kisa?: string;
+  tur: OdulTuru;
+  /** Coin miktarı ya da Plus gün sayısı. İşyeri ödülü ve "tekrar dene" için kullanılmaz. */
+  deger: number;
+  /** İşyeri ödülünün kullanılacağı işletme. */
+  businessId?: string;
+  /** Çıkma şansı, yüzde. Aktif ödüllerin toplamı 100 olmalı. */
+  sans: number;
+  /** Kalan adet; null = sınırsız. Biten ödülün payı "tekrar dene"ye kayar. */
+  stok: number | null;
+  aktif: boolean;
+};
+
+export type Paket = 'ucretsiz' | 'pro' | 'pro-plus';
+export type OdulBedeliModu = 'isyeri' | 'ortak';
+export type DogrulamaModu = 'qr' | 'qr-kod';
+
+export type IsletmeAyari = {
+  paket: Paket;
+  /** Satın alınan paketin bitişi (YYYY-MM-DD); yoksa süresiz (örnek veri). */
+  paketBitis?: string;
+  /** İşyerinde kullanılan ödüllerin bedeli: yalnızca işyeri mi, keskee ile ortak mı. */
+  odulBedeli: OdulBedeliModu;
+  /** Ortak modda keskee'nin payı (yüzde); boşsa genel varsayılan oran. */
+  keskeeYuzde?: number;
+  /** Kampanya kullanımı: yalnızca işyerinin QR kodu ya da QR + müşterinin tek kullanımlık kodu. */
+  dogrulama: DogrulamaModu;
+  kurucuUye: boolean;
+  /** Kurucu üyeye verilen ücretsiz Pro süresi (ay). */
+  ucretsizProAy: number;
+  /** Kurucu üyeliğin ücretsiz Pro bitişi (YYYY-MM-DD). */
+  kurucuBitis?: string;
+  /** Yönetici mavi tiki elle kapattı mı. */
+  maviTikKapali: boolean;
+};
+
+export type Ayarlar = {
+  surum: 1;
+  fiyat: {
+    plusAylik: number;
+    plusYillik: number;
+    plusDenemeGun: number;
+    proAylik: number;
+    proPlusAylik: number;
+    /** İşletme paketlerinde yıllık ödemede indirim (yüzde). */
+    yillikIndirimYuzde: number;
+  };
+  coin: {
+    /** Uygulamanın her yerinde görünen ad (ör. keskee coin, kee para, kespara). */
+    ad: string;
+    /** Çark gibi dar yerlerde kısa ad. */
+    kisaAd: string;
+  };
+  kazanim: {
+    kayit: number;
+    kampanya: number;
+    kampanyaGunluk: number;
+    kampanyaAyniIsyeriGunluk: number;
+    yorum: number;
+    davetEden: number;
+    davetEdilen: number;
+    davetAylik: number;
+    haftalikSeri: number;
+    yeniIlce: number;
+    plusCarpan: number;
+    plusAylikHediye: number;
+  };
+  /** Ortak karşılanan ödüllerde varsayılan keskee payı (yüzde); işyeri payı = 100 - bu. */
+  varsayilanKeskeeYuzde: number;
+  kurucu: { kontenjan: number; ucretsizProAy: number };
+  cark: {
+    ucretsizGunluk: number;
+    plusGunluk: number;
+    coinleEkHak: boolean;
+    ekHakBedeli: number;
+    /** YYYY-MM-DD; boşsa sınır yok. */
+    baslangic?: string;
+    bitis?: string;
+    oduller: CarkOdulu[];
+  };
+  /** İşletme kimliğine göre işletme ayarları; olmayan işletme varsayılanı kullanır. */
+  isletmeler: Record<string, IsletmeAyari>;
+};
+
+/* ---------- Varsayılanlar ---------- */
+
+export const varsayilanOduller: CarkOdulu[] = [
+  { id: 'coin-10', ad: '', tur: 'coin', deger: 10, sans: 22, stok: null, aktif: true },
+  { id: 'kahve', ad: 'Ücretsiz filtre kahve', kisa: 'Kahve', tur: 'isyeri', deger: 0, businessId: 'b6', sans: 10, stok: 50, aktif: true },
+  { id: 'coin-25', ad: '', tur: 'coin', deger: 25, sans: 15, stok: null, aktif: true },
+  { id: 'tekrar-1', ad: 'Tekrar dene', tur: 'tekrar', deger: 0, sans: 18, stok: null, aktif: true },
+  { id: 'plus-1', ad: '', tur: 'plus-gunu', deger: 1, sans: 5, stok: null, aktif: true },
+  { id: 'tatli', ad: 'Ücretsiz elmalı tatlı', kisa: 'Tatlı', tur: 'isyeri', deger: 0, businessId: 'b3', sans: 10, stok: 30, aktif: true },
+  { id: 'kahvalti', ad: '2 kişilik serpme kahvaltı', kisa: 'Kahvaltı', tur: 'isyeri', deger: 0, businessId: 'b4', sans: 2, stok: 5, aktif: true },
+  { id: 'tekrar-2', ad: 'Tekrar dene', tur: 'tekrar', deger: 0, sans: 18, stok: null, aktif: true },
+];
+
+export const varsayilanAyarlar: Ayarlar = {
+  surum: 1,
+  fiyat: { plusAylik: 49.99, plusYillik: 399.99, plusDenemeGun: 7, proAylik: 299, proPlusAylik: 599, yillikIndirimYuzde: 20 },
+  coin: { ad: 'keskee coin', kisaAd: 'coin' },
+  kazanim: {
+    kayit: 100,
+    kampanya: 20,
+    kampanyaGunluk: 3,
+    kampanyaAyniIsyeriGunluk: 1,
+    yorum: 10,
+    davetEden: 50,
+    davetEdilen: 50,
+    davetAylik: 10,
+    haftalikSeri: 30,
+    yeniIlce: 25,
+    plusCarpan: 1.5,
+    plusAylikHediye: 100,
+  },
+  varsayilanKeskeeYuzde: 50,
+  kurucu: { kontenjan: 50, ucretsizProAy: 1 },
+  cark: { ucretsizGunluk: 1, plusGunluk: 2, coinleEkHak: true, ekHakBedeli: 50, oduller: varsayilanOduller },
+  isletmeler: {},
+};
+
+/** Kayıtlı ayarı varsayılanlarla birleştirir: yeni eklenen alanlar eski kayıtta eksik kalmasın. */
+export function birlestir(kayitli: Partial<Ayarlar> | null | undefined): Ayarlar {
+  const v = varsayilanAyarlar;
+  if (!kayitli) return v;
+  return {
+    surum: 1,
+    fiyat: { ...v.fiyat, ...kayitli.fiyat },
+    coin: { ...v.coin, ...kayitli.coin },
+    kazanim: { ...v.kazanim, ...kayitli.kazanim },
+    varsayilanKeskeeYuzde: kayitli.varsayilanKeskeeYuzde ?? v.varsayilanKeskeeYuzde,
+    kurucu: { ...v.kurucu, ...kayitli.kurucu },
+    cark: { ...v.cark, ...kayitli.cark, oduller: kayitli.cark?.oduller ?? v.cark.oduller },
+    isletmeler: kayitli.isletmeler ?? {},
+  };
+}
+
+export function varsayilanIsletmeAyari(b?: Pick<Business, 'premium'>, a: Ayarlar = varsayilanAyarlar): IsletmeAyari {
+  return {
+    // Örnek veride "premium" işaretli işletmeler Pro sayılır.
+    paket: b?.premium ? 'pro' : 'ucretsiz',
+    odulBedeli: 'isyeri',
+    dogrulama: 'qr',
+    kurucuUye: false,
+    ucretsizProAy: a.kurucu.ucretsizProAy,
+    maviTikKapali: false,
+  };
+}
+
+/* ---------- Tarih ve biçim ---------- */
+
+/** Yerel tarih, YYYY-MM-DD. */
+export function gunAnahtari(d = new Date()) {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+export const ayAnahtari = (d = new Date()) => gunAnahtari(d).slice(0, 7);
+
+export function gunEkle(gun: number, d = new Date()) {
+  const x = new Date(d);
+  x.setDate(x.getDate() + gun);
+  return x;
+}
+
+export function ayEkle(ay: number, d = new Date()) {
+  const x = new Date(d);
+  x.setMonth(x.getMonth() + ay);
+  return x;
+}
+
+/** 49.99 → "49,99 TL", 299 → "299 TL". */
+export function tl(n: number) {
+  const s = Number.isInteger(n) ? String(n) : n.toFixed(2).replace('.', ',');
+  return `${s.replace(/\B(?=(\d{3})+(?!\d))/g, '.')} TL`;
+}
+
+/** "1,5" ya da "1.5" gibi yazılan sayıyı okur; okunamazsa NaN. */
+export function sayiOku(s: string) {
+  const t = s.trim().replace(/\s/g, '').replace(',', '.');
+  return t === '' ? NaN : Number(t);
+}
+
+/** Sayıyı Türkçe ondalıkla yazar (form alanları için). */
+export const sayiYaz = (n: number | undefined | null) => (n == null || Number.isNaN(n) ? '' : String(n).replace('.', ','));
+
+/* ---------- Fiyat hesapları ---------- */
+
+export function paketAylik(a: Ayarlar, p: Paket) {
+  return p === 'pro' ? a.fiyat.proAylik : p === 'pro-plus' ? a.fiyat.proPlusAylik : 0;
+}
+
+/** Yıllık ödemede toplam (indirimli), kuruşa yuvarlanmış. */
+export function paketYillik(a: Ayarlar, p: Paket) {
+  return Math.round(paketAylik(a, p) * 12 * (1 - a.fiyat.yillikIndirimYuzde / 100) * 100) / 100;
+}
+
+/** Plus yıllık planın aylık plana göre tasarruf yüzdesi. */
+export function plusYillikTasarruf(a: Ayarlar) {
+  const tam = a.fiyat.plusAylik * 12;
+  return tam > 0 ? Math.max(0, Math.round((1 - a.fiyat.plusYillik / tam) * 100)) : 0;
+}
+
+/* ---------- Coin ---------- */
+
+/** "120 keskee coin" */
+export const coinYaz = (a: Ayarlar, n: number) => `${n.toLocaleString('tr-TR')} ${a.coin.ad}`;
+
+/* ---------- Çark ---------- */
+
+export const odulTuruEtiketi: Record<OdulTuru, string> = {
+  coin: 'Coin',
+  'plus-gunu': 'Plus günü',
+  isyeri: 'İşyeri ödülü',
+  tekrar: 'Tekrar dene',
+};
+
+/** Ödülün okunur adı; coin adı değişince coin ödüllerinin adı da değişir. */
+export function odulAdi(a: Ayarlar, o: CarkOdulu) {
+  if (o.tur === 'coin') return o.ad.trim() || coinYaz(a, o.deger);
+  if (o.tur === 'plus-gunu') return o.ad.trim() || `${o.deger} gün keskee Plus`;
+  if (o.tur === 'tekrar') return o.ad.trim() || 'Tekrar dene';
+  return o.ad.trim() || 'İşyeri ödülü';
+}
+
+/** Çarkın üstündeki kısa yazı. */
+export function odulKisa(a: Ayarlar, o: CarkOdulu) {
+  if (o.kisa?.trim()) return o.kisa.trim();
+  if (o.tur === 'coin') return `${o.deger} ${a.coin.kisaAd}`;
+  if (o.tur === 'plus-gunu') return `${o.deger}g Plus`;
+  if (o.tur === 'tekrar') return 'Tekrar';
+  return o.ad.trim().split(' ').slice(-1)[0] || 'Ödül';
+}
+
+/** Çark bugün açık mı (başlangıç / bitiş tarihine göre). */
+export function carkAcik(a: Ayarlar, simdi = new Date()) {
+  const g = gunAnahtari(simdi);
+  return (!a.cark.baslangic || a.cark.baslangic <= g) && (!a.cark.bitis || g <= a.cark.bitis);
+}
+
+/** Kullanıcının bugünkü toplam ücretsiz çevirme hakkı. */
+export const gunlukHak = (a: Ayarlar, plus: boolean) => (plus ? a.cark.plusGunluk : a.cark.ucretsizGunluk);
+
+const yakin = (x: number, y: number) => Math.abs(x - y) < 0.01;
+
+export const sansToplami = (oduller: CarkOdulu[]) =>
+  Math.round(oduller.filter((o) => o.aktif).reduce((t, o) => t + (Number.isFinite(o.sans) ? o.sans : 0), 0) * 100) / 100;
+
+/** Kaydetmeyi engelleyen hatalar; boş dizi = kaydedilebilir. */
+export function carkHatalari(oduller: CarkOdulu[], cark?: Pick<Ayarlar['cark'], 'baslangic' | 'bitis'>): string[] {
+  const h: string[] = [];
+  const aktif = oduller.filter((o) => o.aktif);
+  if (aktif.length < 2) h.push('Çarkta en az 2 aktif ödül olmalı.');
+  const toplam = sansToplami(oduller);
+  if (!yakin(toplam, 100)) h.push(`Aktif ödüllerin çıkma şansları toplamı %100 olmalı (şu an %${toplam.toString().replace('.', ',')}).`);
+  for (const o of oduller) {
+    const ad = o.ad.trim() || odulTuruEtiketi[o.tur];
+    if (!Number.isFinite(o.sans) || o.sans < 0 || o.sans > 100) h.push(`${ad}: şans 0 ile 100 arasında olmalı.`);
+    if ((o.tur === 'coin' || o.tur === 'plus-gunu') && !(o.deger > 0)) h.push(`${ad}: değer 0'dan büyük olmalı.`);
+    if (o.tur === 'isyeri' && !o.businessId) h.push(`${ad}: ödülün verileceği işletmeyi seçin.`);
+    if (o.tur === 'isyeri' && !o.ad.trim()) h.push('İşyeri ödülüne bir ad yazın.');
+    if (o.stok != null && (!Number.isInteger(o.stok) || o.stok < 0)) h.push(`${ad}: stok boş (sınırsız) ya da 0 veya daha büyük tam sayı olmalı.`);
+  }
+  if (aktif.length > 0 && !aktif.some((o) => o.tur === 'tekrar'))
+    h.push('Stoku biten ödüllerin payının kayabilmesi için aktif bir "Tekrar dene" dilimi olmalı.');
+  if (cark?.baslangic && cark?.bitis && cark.baslangic > cark.bitis) h.push('Çarkın bitiş tarihi başlangıçtan önce olamaz.');
+  return h;
+}
+
+/**
+ * Çarkta görünen dilimler ve gerçek çıkma şansları. Stoku biten ödülün payı aktif "tekrar dene"
+ * dilimlerine eşit bölünerek kayar; ekranda gösterilen şans bu hesaptır.
+ */
+export function etkinDilimler(a: Ayarlar): { odul: CarkOdulu; sans: number; tukendi: boolean }[] {
+  const aktif = a.cark.oduller.filter((o) => o.aktif);
+  const tukenen = aktif.filter((o) => o.stok === 0 && o.tur !== 'tekrar');
+  const kayan = tukenen.reduce((t, o) => t + o.sans, 0);
+  const tekrarlar = aktif.filter((o) => o.tur === 'tekrar');
+  return aktif.map((o) => {
+    const tukendi = tukenen.includes(o);
+    let sans = tukendi ? 0 : o.sans;
+    if (o.tur === 'tekrar' && tekrarlar.length) sans += kayan / tekrarlar.length;
+    return { odul: o, sans: Math.round(sans * 100) / 100, tukendi };
+  });
+}
+
+/** Gerçek şanslara göre bir dilim seçer (dilim sırası). */
+export function dilimSec(dilimler: { sans: number }[], rastgele = Math.random()) {
+  const toplam = dilimler.reduce((t, d) => t + d.sans, 0);
+  if (toplam <= 0) return 0;
+  let r = rastgele * toplam;
+  for (let i = 0; i < dilimler.length; i++) {
+    r -= dilimler[i].sans;
+    if (r < 0) return i;
+  }
+  return dilimler.length - 1;
+}
+
+/* ---------- İşletme paketi ve mavi tik ---------- */
+
+export const paketAdi: Record<Paket, string> = { ucretsiz: 'Ücretsiz', pro: 'Pro', 'pro-plus': 'Pro Plus' };
+
+/** Kurucu üyenin ücretsiz Pro süresi dahil, bugün geçerli paket. */
+export function etkinPaket(i: IsletmeAyari, simdi = new Date()): Paket {
+  const g = gunAnahtari(simdi);
+  if (i.paket !== 'ucretsiz' && (!i.paketBitis || g <= i.paketBitis)) return i.paket;
+  if (i.kurucuUye && i.kurucuBitis && g <= i.kurucuBitis) return 'pro';
+  return 'ucretsiz';
+}
+
+/** Ortak modda keskee'nin payı; işyeri modunda 0. */
+export const keskeePayi = (a: Ayarlar, i: IsletmeAyari) => (i.odulBedeli === 'ortak' ? (i.keskeeYuzde ?? a.varsayilanKeskeeYuzde) : 0);
+
+/**
+ * Mavi tik kuralı: paket Pro veya Pro Plus VE vergi levhası onaylı VE yönetici kapatmamış.
+ * Eksik koşullar da döner (işletme ekranında "neden yok" göstermek için).
+ */
+export function maviTik(i: IsletmeAyari, vergiOnayli: boolean, simdi = new Date()) {
+  const paketTamam = etkinPaket(i, simdi) !== 'ucretsiz';
+  return {
+    var: paketTamam && vergiOnayli && !i.maviTikKapali,
+    paketTamam,
+    vergiOnayli,
+    kapali: i.maviTikKapali,
+  };
+}
