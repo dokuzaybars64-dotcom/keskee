@@ -9,6 +9,7 @@ import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
+import { EkosistemMenusu } from '@/components/yonetici/ekosistem-menusu';
 import { formatDate, getCategory, getDistrict } from '@/data';
 import { useAuth } from '@/lib/auth';
 import { durumEtiketi, useBasvurular, type BasvuruDurumu } from '@/lib/basvurular';
@@ -46,6 +47,7 @@ export default function Basvurular() {
           ),
         }}
       />
+      <EkosistemMenusu />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
         {filtreler.map((f) => (
           <Chip
