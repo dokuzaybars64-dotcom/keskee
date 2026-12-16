@@ -1,11 +1,16 @@
+import { Redirect } from 'expo-router';
 import { NativeTabs } from 'expo-router/native-tabs';
 
+import { homeOf, useAuth } from '@/lib/auth';
 import { haptics } from '@/lib/haptics';
 import { fonts, useColors } from '@/theme';
 
 /** Alt menü: platformun kendi sekme çubuğu (iOS UITabBar / Liquid Glass, Android Material). */
 export default function TabsLayout() {
   const c = useColors();
+  const { user } = useAuth();
+  // Müşteri modu. İş yeri ve yönetici hesapları kendi modlarında açılır.
+  if (user && user.role !== 'musteri') return <Redirect href={homeOf(user.role)} />;
   return (
     <NativeTabs
       tintColor={c.brand}
@@ -26,10 +31,6 @@ export default function TabsLayout() {
       <NativeTabs.Trigger name="favoriler">
         <NativeTabs.Trigger.Label>Favoriler</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'heart', selected: 'heart.fill' }} md="favorite" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="isyerim">
-        <NativeTabs.Trigger.Label>İş yeri</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'storefront', selected: 'storefront.fill' }} md="storefront" />
       </NativeTabs.Trigger>
     </NativeTabs>
   );

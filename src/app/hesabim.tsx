@@ -7,12 +7,13 @@ import { LocationPicker } from '@/components/location-picker';
 import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
 import { campaignsOfBusiness, getBusiness } from '@/data';
-import { useAuth } from '@/lib/auth';
+import { homeOf, useAuth } from '@/lib/auth';
 import { space } from '@/theme';
 
 export default function Account() {
   const { user, favorites, signOut, setDistrict } = useAuth();
   if (!user) return <Redirect href="/giris" />;
+  if (user.role !== 'musteri') return <Redirect href={homeOf(user.role)} />;
 
   const favs = favorites.map((id) => getBusiness(id)).filter((b) => !!b);
 

@@ -1,10 +1,9 @@
-import { Link, router } from "expo-router";
+import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Appear } from "@/components/appear";
-import { Button } from "@/components/button";
 import { CampaignCard, VenueCard } from "@/components/cards";
 import { Chip } from "@/components/chip";
 import { EmptyState } from "@/components/empty-state";
@@ -55,11 +54,8 @@ export default function Home() {
   const latest = matchingCampaigns.slice(0, 4);
   const place = districtId ? getDistrict(districtId)?.name : "Amasya";
 
-  const accountHref = !user
-    ? "/giris"
-    : user.role === "isyeri"
-      ? "/isyeri/panel"
-      : "/hesabim";
+  // Bu sayfayı yalnızca müşteriler görür; iş yeri ve yönetici kendi modunda açılır.
+  const accountHref = !user ? "/giris" : "/hesabim";
 
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
@@ -299,27 +295,6 @@ export default function Home() {
             )}
           </Section>
         )}
-
-        <View
-          style={{
-            backgroundColor: c.brandWash,
-            borderRadius: radius.xl,
-            padding: space[5],
-            gap: space[3],
-          }}
-        >
-          <Text variant="title3" color="brandInk">
-            İşletmeniz Amasya’da mı?
-          </Text>
-          <Text color="inkMuted">
-            Üye iş yeri olun, kampanyalarınızı tüm Amasya’ya duyurun.
-          </Text>
-          <Button
-            title="Üye iş yeri girişi"
-            variant="outline"
-            onPress={() => router.push("/isyeri/giris")}
-          />
-        </View>
       </Screen>
     </View>
   );

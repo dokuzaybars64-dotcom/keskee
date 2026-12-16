@@ -14,6 +14,7 @@ import { useColorScheme } from 'react-native';
 
 import { LaunchOverlay } from '@/components/launch-overlay';
 import { AuthProvider } from '@/lib/auth';
+import { BasvuruProvider } from '@/lib/basvurular';
 import { fonts, useColors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -43,6 +44,7 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
+      <BasvuruProvider>
       <ThemeProvider value={navTheme}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <Stack
@@ -52,8 +54,9 @@ export default function RootLayout() {
             headerShadowVisible: false,
             headerBackButtonDisplayMode: 'minimal',
           }}>
-          {/* Alt menülü ekranlar (Ana sayfa, Kampanyalar, Favoriler, İş yeri); diğerleri üstte açılır. */}
+          {/* Müşteri modu (tabs), üye iş yeri modu (isyeri), yönetici; detay ekranları ortak ve üstte açılır. */}
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'keskee' }} />
+          <Stack.Screen name="(isyeri)" options={{ headerShown: false, title: 'keskee İş Yeri' }} />
           <Stack.Screen name="isletme/[slug]" options={{ title: '', headerTransparent: true }} />
           <Stack.Screen
             name="filtre"
@@ -66,14 +69,15 @@ export default function RootLayout() {
               headerShown: false,
             }}
           />
-          <Stack.Screen name="giris" options={{ title: 'Müşteri girişi' }} />
+          <Stack.Screen name="giris" options={{ title: 'Giriş yap' }} />
           <Stack.Screen name="hesabim" options={{ title: 'Hesabım' }} />
-          <Stack.Screen name="isyeri/giris" options={{ title: 'Üye iş yeri girişi' }} />
-          <Stack.Screen name="isyeri/panel" options={{ title: 'İş yeri paneli' }} />
           <Stack.Screen name="isyeri/kampanya-yeni" options={{ title: 'Yeni kampanya' }} />
+          <Stack.Screen name="yonetici/index" options={{ title: 'Başvurular', headerBackVisible: false }} />
+          <Stack.Screen name="yonetici/[id]" options={{ title: 'Başvuru' }} />
         </Stack>
         <LaunchOverlay />
       </ThemeProvider>
+      </BasvuruProvider>
     </AuthProvider>
   );
 }

@@ -9,6 +9,7 @@ import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import type { CampaignType } from '@/data';
 import { useAuth } from '@/lib/auth';
+import { useIsletmeHesabi } from '@/lib/basvurular';
 import { radius, space, useColors } from '@/theme';
 
 const types: { id: CampaignType; label: string }[] = [
@@ -23,10 +24,13 @@ const isDate = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Dat
 export default function NewCampaign() {
   const c = useColors();
   const { user } = useAuth();
+  const { durum } = useIsletmeHesabi();
+  // Onay bekleyen ya da reddedilen iş yeri kampanya yayınlayamaz, yalnızca taslak kaydeder.
+  const onayli = durum === 'onayli';
   const [f, setF] = useState({ title: '', description: '', type: 'yuzde' as CampaignType, value: '', startsAt: '', endsAt: '', conditions: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [sent, setSent] = useState(false);
-  if (!user || user.role !== 'isyeri') return <Redirect href="/isyeri/giris" />;
+  if (!user || user.role !== 'isyeri') return <Redirect href="/giris" />;
 
   const set = (k: keyof typeof f) => (v: string) => setF({ ...f, [k]: v });
   const needsValue = f.type === 'yuzde' || f.type === 'sabit-fiyat';
@@ -48,8 +52,13 @@ export default function NewCampaign() {
     return (
       <Screen>
         <View style={{ backgroundColor: c.successSoft, borderRadius: radius.xl, padding: space[6], gap: space[3] }}>
-          <Text variant="title2" color="success">Kampanya onaya gönderildi</Text>
-          <Text>“{f.title}” yönetici onayından sonra ana sayfada ve ilçe listesinde görünecek.</Text>
+          <Text variant="title2" color="success">{onayli ? 'Kampanya onaya gönderildi' : 'Taslak kaydedildi'}</Text>
+          <Text>
+            “{f.title}”{' '}
+            {onayli
+              ? 'yönetici onayından sonra ana sayfada ve ilçe listesinde görünecek.'
+              : 'taslak olarak kaydedildi. Hesabınız onaylanınca yayına gönderebilirsiniz.'}
+          </Text>
         </View>
         <Button title="Panele dön" onPress={() => router.back()} />
       </Screen>
@@ -74,7 +83,7 @@ export default function NewCampaign() {
         <View style={{ flex: 1 }}><TextField label="Bitiş" value={f.endsAt} onChangeText={set('endsAt')} error={errors.endsAt} placeholder="2027-01-20" /></View>
       </View>
       <TextField label="Koşullar (isteğe bağlı)" value={f.conditions} onChangeText={set('conditions')} />
-      <Button title="Onaya gönder" size="lg" onPress={submit} />
+      <Button title={onayli ? 'Onaya gönder' : 'Taslak olarak kaydet'} size="lg" onPress={submit} />
     </Screen>
   );
 }
