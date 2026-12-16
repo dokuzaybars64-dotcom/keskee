@@ -24,9 +24,9 @@ export default function TabsLayout() {
         <NativeTabs.Trigger.Label>Ana sayfa</NativeTabs.Trigger.Label>
         <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="kampanyalar">
-        <NativeTabs.Trigger.Label>Kampanyalar</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'tag', selected: 'tag.fill' }} md="sell" />
+      <NativeTabs.Trigger name="cark">
+        <NativeTabs.Trigger.Label>Çark</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'gift', selected: 'gift.fill' }} md="redeem" />
       </NativeTabs.Trigger>
       <NativeTabs.Trigger name="favoriler">
         <NativeTabs.Trigger.Label>Favoriler</NativeTabs.Trigger.Label>

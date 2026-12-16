@@ -15,6 +15,7 @@ import { useColorScheme } from 'react-native';
 import { LaunchOverlay } from '@/components/launch-overlay';
 import { AuthProvider } from '@/lib/auth';
 import { BasvuruProvider } from '@/lib/basvurular';
+import { CarkProvider } from '@/lib/cark';
 import { fonts, useColors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
@@ -45,6 +46,7 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <BasvuruProvider>
+      <CarkProvider>
       <ThemeProvider value={navTheme}>
         <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
         <Stack
@@ -71,12 +73,15 @@ export default function RootLayout() {
           />
           <Stack.Screen name="giris" options={{ title: 'Giriş yap' }} />
           <Stack.Screen name="hesabim" options={{ title: 'Hesabım' }} />
+          <Stack.Screen name="kampanyalar" options={{ title: 'Kampanyalar' }} />
+          <Stack.Screen name="oduller" options={{ title: 'Ödüllerim' }} />
           <Stack.Screen name="isyeri/kampanya-yeni" options={{ title: 'Yeni kampanya' }} />
           <Stack.Screen name="yonetici/index" options={{ title: 'Başvurular', headerBackVisible: false }} />
           <Stack.Screen name="yonetici/[id]" options={{ title: 'Başvuru' }} />
         </Stack>
         <LaunchOverlay />
       </ThemeProvider>
+      </CarkProvider>
       </BasvuruProvider>
     </AuthProvider>
   );

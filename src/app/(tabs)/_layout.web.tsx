@@ -23,7 +23,7 @@ export default function TabsLayoutWeb() {
         tabBarLabelStyle: { fontFamily: fonts['600'], fontSize: 11 },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Ana sayfa', tabBarIcon: ({ color }) => <Icon ios="house" md="home" color={color} size={24} /> }} />
-      <Tabs.Screen name="kampanyalar" options={{ title: 'Kampanyalar', tabBarIcon: ({ color }) => <Icon ios="tag" md="sell" color={color} size={24} /> }} />
+      <Tabs.Screen name="cark" options={{ title: 'Çark', tabBarIcon: ({ color }) => <Icon ios="gift" md="redeem" color={color} size={24} /> }} />
       <Tabs.Screen name="favoriler" options={{ title: 'Favoriler', tabBarIcon: ({ color }) => <Icon ios="heart" md="favorite" color={color} size={24} /> }} />
     </Tabs>
   );
