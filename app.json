@@ -8,7 +8,8 @@
     "scheme": "keskee",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "icon": "./assets/images/icon.png"
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.keskee.app"
     },
     "android": {
       "adaptiveIcon": {
