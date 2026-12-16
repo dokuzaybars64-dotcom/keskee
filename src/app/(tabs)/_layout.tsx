@@ -1,69 +1,36 @@
-import { router } from 'expo-router';
-import { Tabs } from 'expo-router/tabs';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { ColorValue } from 'react-native';
+import { NativeTabs } from 'expo-router/native-tabs';
 
-import { Text } from '@/components/text';
-import { useAuth } from '@/lib/auth';
+import { haptics } from '@/lib/haptics';
 import { fonts, useColors } from '@/theme';
 
-/** Alt menü simgesi: iOS'ta SF Symbol, Android'de Material simgesi; ikisi de yoksa emoji. */
-function TabIcon({ name, emoji, color }: { name: SymbolViewProps['name']; emoji: string; color: ColorValue }) {
-  return <SymbolView name={name} tintColor={color} size={24} fallback={<Text style={{ color, fontSize: 20 }}>{emoji}</Text>} />;
-}
-
+/** Alt menü: platformun kendi sekme çubuğu (iOS UITabBar / Liquid Glass, Android Material). */
 export default function TabsLayout() {
   const c = useColors();
-  const { user } = useAuth();
-  const businessHref = user?.role === 'isyeri' ? '/isyeri/panel' : '/isyeri/giris';
-
   return (
-    <Tabs
-      screenOptions={{
-        tabBarActiveTintColor: c.brand,
-        tabBarInactiveTintColor: c.inkMuted,
-        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.line },
-        tabBarLabelStyle: { fontFamily: fonts['600'], fontSize: 11 },
-        headerStyle: { backgroundColor: c.surface },
-        headerShadowVisible: false,
-        headerTitleStyle: { fontFamily: fonts['700'], color: c.ink },
-      }}>
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Ana sayfa',
-          headerShown: false,
-          tabBarIcon: ({ color }) => <TabIcon name={{ ios: 'house', android: 'home' }} emoji="🏠" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="kampanyalar"
-        options={{
-          title: 'Kampanyalar',
-          tabBarIcon: ({ color }) => <TabIcon name={{ ios: 'tag', android: 'sell' }} emoji="🏷️" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="favoriler"
-        options={{
-          title: 'Favoriler',
-          tabBarIcon: ({ color }) => <TabIcon name={{ ios: 'heart', android: 'favorite' }} emoji="♡" color={color} />,
-        }}
-      />
-      <Tabs.Screen
-        name="isyerim"
-        options={{
-          title: 'İş yeri',
-          tabBarIcon: ({ color }) => <TabIcon name={{ ios: 'storefront', android: 'storefront' }} emoji="🏪" color={color} />,
-        }}
-        listeners={{
-          // Sekme kendi sayfasını açmaz: iş yeri girişini ya da paneli üstte açar (geri ile dönülür).
-          tabPress: (e) => {
-            e.preventDefault();
-            router.push(businessHref);
-          },
-        }}
-      />
-    </Tabs>
+    <NativeTabs
+      tintColor={c.brand}
+      iconColor={{ default: c.inkMuted, selected: c.brand }}
+      labelStyle={{ default: { fontFamily: fonts['600'], fontSize: 11, color: c.inkMuted }, selected: { fontFamily: fonts['700'], fontSize: 11, color: c.brand } }}
+      indicatorColor={c.brandSoft}
+      rippleColor={c.brandWash}
+      disableTransparentOnScrollEdge
+      screenListeners={{ tabPress: () => haptics.selection() }}>
+      <NativeTabs.Trigger name="index">
+        <NativeTabs.Trigger.Label>Ana sayfa</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'house', selected: 'house.fill' }} md="home" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="kampanyalar">
+        <NativeTabs.Trigger.Label>Kampanyalar</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'tag', selected: 'tag.fill' }} md="sell" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="favoriler">
+        <NativeTabs.Trigger.Label>Favoriler</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'heart', selected: 'heart.fill' }} md="favorite" />
+      </NativeTabs.Trigger>
+      <NativeTabs.Trigger name="isyerim">
+        <NativeTabs.Trigger.Label>İş yeri</NativeTabs.Trigger.Label>
+        <NativeTabs.Trigger.Icon sf={{ default: 'storefront', selected: 'storefront.fill' }} md="storefront" />
+      </NativeTabs.Trigger>
+    </NativeTabs>
   );
 }
