@@ -1,1 +1,37 @@
-{"workflows":{"ios-unsigned":{"name":"iOS unsigned IPA","instance_type":"mac_mini_m2","max_build_duration":60,"environment":{"node":"22","xcode":"latest","cocoapods":"default"},"scripts":[{"name":"Install","script":"npm ci"},{"name":"Prebuild","script":"npx expo prebuild --platform ios --no-install"},{"name":"Pods","script":"cd ios && pod install"},{"name":"Build and package","script":"cd ios && xcodebuild -workspace keskee.xcworkspace -scheme keskee -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath ../build/dd CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= build && cd .. && mkdir -p build/Payload && cp -R build/dd/Build/Products/Release-iphoneos/keskee.app build/Payload/ && cd build && zip -qry keskee.ipa Payload"}],"artifacts":["build/keskee.ipa"]}}}
+workflows:
+  ios-unsigned:
+    name: iOS unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 90
+    environment:
+      node: 22
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Expo prebuild
+        script: CI=1 npx expo prebuild --platform ios --clean --no-install
+      - name: Pod install
+        script: cd ios && pod install
+      - name: Archive (unsigned)
+        script: |
+          cd ios
+          WORKSPACE=$(ls -d *.xcworkspace | head -n1)
+          SCHEME="${WORKSPACE%.xcworkspace}"
+          xcodebuild archive \
+            -workspace "$WORKSPACE" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$CM_BUILD_DIR/build/keskee.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            | xcpretty || exit 1
+      - name: Package IPA
+        script: |
+          APP=$(ls -d "$CM_BUILD_DIR/build/keskee.xcarchive/Products/Applications/"*.app | head -n1)
+          mkdir -p "$CM_BUILD_DIR/build/ipa/Payload"
+          cp -R "$APP" "$CM_BUILD_DIR/build/ipa/Payload/"
+          cd "$CM_BUILD_DIR/build/ipa" && zip -qry keskee.ipa Payload && ls -lh keskee.ipa
+    artifacts:
+      - build/ipa/keskee.ipa
