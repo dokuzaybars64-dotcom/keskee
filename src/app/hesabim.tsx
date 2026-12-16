@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { Button } from '@/components/button';
 import { VenueCard } from '@/components/cards';
+import { HesapEkosistemi } from '@/components/ekosistem/hesap-ekosistemi';
 import { LocationPicker } from '@/components/location-picker';
 import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
@@ -23,6 +24,7 @@ export default function Account() {
         <Text variant="title1">Merhaba, {user.name}</Text>
         <Text color="inkMuted">{user.email}</Text>
       </View>
+      <HesapEkosistemi />
       <Section title="Konumum">
         <Text variant="bodySm" color="inkMuted">
           Ana sayfada bu ilçenin kampanyaları gösterilir.
