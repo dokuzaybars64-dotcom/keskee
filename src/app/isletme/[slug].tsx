@@ -8,6 +8,8 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Button } from '@/components/button';
 import { Coupon, EndsBadge, GoldBadge } from '@/components/cards';
+import { KampanyaKullan } from '@/components/ekosistem/kampanya-kullan';
+import { MaviTik } from '@/components/ekosistem/mavi-tik';
 import { GlassButton } from '@/components/glass-button';
 import { HeartBurst } from '@/components/heart-burst';
 import { Icon } from '@/components/icon';
@@ -15,6 +17,7 @@ import { PhotoBox } from '@/components/photo-box';
 import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
 import { businessesForStaticParams, campaignsOfBusiness, formatDate, getBusiness, getCategory, getDistrict } from '@/data';
+import { useIsletmeRozeti } from '@/ekosistem/rozet';
 import { useFavorite } from '@/lib/use-favorite';
 import { openMap, shareVenue } from '@/lib/venue-actions';
 import { fonts, gradients, MAX_WIDTH, radius, space, useColors } from '@/theme';
@@ -48,6 +51,7 @@ function Detail({ slug }: { slug: string }) {
   const { width: winW } = useWindowDimensions();
   const b = getBusiness(slug)!;
   const fav = useFavorite(b.id);
+  const rozet = useIsletmeRozeti(b);
   const live = campaignsOfBusiness(b.id);
   const district = getDistrict(b.districtId)?.name;
 
@@ -126,16 +130,23 @@ function Detail({ slug }: { slug: string }) {
           <View style={{ position: 'absolute', left: space[4], right: space[4], bottom: space[5], flexDirection: 'row', alignItems: 'flex-end', gap: space[3] }}>
             <View style={{ flex: 1, gap: space[2] }}>
               <View style={{ flexDirection: 'row', gap: space[2] }}>
-                {b.premium ? <GoldBadge label="Premium" /> : null}
+                {rozet.premium ? <GoldBadge label="Premium" /> : null}
                 <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: radius.pill, paddingHorizontal: space[2], paddingVertical: 3 }}>
                   <Text variant="caption" style={{ color: '#ffffff', fontSize: 11, lineHeight: 14 }}>
                     {getCategory(b.categoryId)?.name}
                   </Text>
                 </View>
               </View>
-              <Text variant="display" numberOfLines={2} style={{ color: '#ffffff' }}>
-                {b.name}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
+                <Text variant="display" numberOfLines={2} style={{ color: '#ffffff', flexShrink: 1 }}>
+                  {b.name}
+                </Text>
+                {rozet.maviTik.var ? (
+                  <View style={{ marginBottom: 6 }}>
+                    <MaviTik size={24} />
+                  </View>
+                ) : null}
+              </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                 <Icon ios="mappin.and.ellipse" md="location_on" size={14} color="rgba(255,255,255,0.85)" />
                 <Text variant="bodySm" style={{ color: 'rgba(255,255,255,0.85)' }}>
@@ -195,6 +206,7 @@ function Detail({ slug }: { slug: string }) {
                 <Text variant="caption" color="inkMuted">
                   {formatDate(k.startsAt)} - {formatDate(k.endsAt)}
                 </Text>
+                <KampanyaKullan business={b} campaign={k} />
               </Coupon>
             ))}
           </Section>

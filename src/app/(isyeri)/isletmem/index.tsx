@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { Badge } from '@/components/badge';
 import { BelgeOnizleme } from '@/components/belge-alani';
 import { Button } from '@/components/button';
+import { GezinmeSatiri } from '@/components/ekosistem/plan';
 import { HesapDurumu } from '@/components/isyeri/ortak';
 import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
@@ -44,6 +45,8 @@ export default function Isletmem() {
             </View>
           ))}
       </View>
+
+      <GezinmeSatiri altin baslik="Paketler" alt="Ücretsiz, Pro ve Pro Plus karşılaştırması, mavi tik" href="/isyeri/paketler" />
 
       <Section title="Vergi levhası">
         <BelgeOnizleme belge={basvuru?.document} />

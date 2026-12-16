@@ -3,10 +3,12 @@ import { Link } from 'expo-router';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { daysLeft, getCategory, getDistrict, type Business, type Campaign, type CampaignWithBusiness } from '@/data';
+import { useIsletmeRozeti } from '@/ekosistem/rozet';
 import { useFavorite } from '@/lib/use-favorite';
 import { openMap, shareVenue } from '@/lib/venue-actions';
 import { gradients, radius, shadow, space, useColors, useIsDark } from '@/theme';
 import { Badge } from './badge';
+import { MaviTik } from './ekosistem/mavi-tik';
 import { Icon } from './icon';
 import { PhotoBox } from './photo-box';
 import { PressableScale } from './pressable-scale';
@@ -45,6 +47,8 @@ export function VenueCard({ business, liveCount, width }: { business: Business; 
   const c = useColors();
   const dark = useIsDark();
   const fav = useFavorite(business.id);
+  // Premium rozeti pakete, mavi tik paket + vergi levhası + yönetici kararına bağlı (ekosistem ayarları).
+  const rozet = useIsletmeRozeti(business);
   const href = { pathname: '/isletme/[slug]', params: { slug: business.slug } } as const;
   const category = getCategory(business.categoryId)?.name;
 
@@ -59,15 +63,22 @@ export function VenueCard({ business, liveCount, width }: { business: Business; 
       ])}>
       <PhotoBox tone={business.photoTones[0]} photo={business.photo} ratio={4 / 5} label={category} />
       <LinearGradient colors={gradients(c).scrim} locations={[0.35, 0.6, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
-      {business.premium ? (
+      {rozet.premium ? (
         <View style={{ position: 'absolute', top: space[2], left: space[2] }}>
           <GoldBadge label="Premium" />
         </View>
       ) : null}
       <View style={{ position: 'absolute', left: space[3], right: space[3], bottom: space[3], gap: 2 }}>
-        <Text variant="title3" numberOfLines={2} style={{ color: '#ffffff' }}>
-          {business.name}
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
+          <Text variant="title3" numberOfLines={2} style={{ color: '#ffffff', flexShrink: 1 }}>
+            {business.name}
+          </Text>
+          {rozet.maviTik.var ? (
+            <View style={{ marginBottom: 2 }}>
+              <MaviTik size={16} />
+            </View>
+          ) : null}
+        </View>
         <Text variant="caption" numberOfLines={1} style={{ color: 'rgba(255,255,255,0.82)' }}>
           {getDistrict(business.districtId)?.name} · {category}
         </Text>
