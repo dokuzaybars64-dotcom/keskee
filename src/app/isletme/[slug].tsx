@@ -6,7 +6,6 @@ import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedS
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Coupon, EndsBadge, GoldBadge } from '@/components/cards';
 import { GlassButton } from '@/components/glass-button';
