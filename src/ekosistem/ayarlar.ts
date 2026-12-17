@@ -65,6 +65,34 @@ export type MagazaUrunu = {
   aktif: boolean;
 };
 
+export type CekilisDurumu = 'taslak' | 'yayinda' | 'bitti' | 'iptal';
+
+/**
+ * KeePara ile bilet alınan çekiliş. Türkiye'de çekilişli kampanyalar Milli Piyango İdaresi izniyle
+ * düzenlenir: izin numarası ve tarihi girilmeden çekiliş yayına alınamaz, ayrıca genel anahtar
+ * (`cekilis.acik`) kapalıyken hiçbir çekiliş müşteriye görünmez.
+ */
+export type Cekilis = {
+  id: string;
+  ad: string;
+  odul: string;
+  /** Ödülün verildiği işletme (isteğe bağlı). */
+  businessId?: string;
+  biletBedeli: number;
+  kisiBasiEnFazla: number;
+  kazananSayisi: number;
+  /** Bilet satışının son günü (YYYY-MM-DD). */
+  satisBitis: string;
+  /** Çekilişin yapılacağı gün (YYYY-MM-DD). */
+  cekilisTarihi: string;
+  /** Milli Piyango İdaresi izin yazısının sayısı ve tarihi. */
+  izinNo: string;
+  izinTarihi: string;
+  /** Katılım koşulları (izin yazısındaki koşullarla aynı olmalı). */
+  kosullar: string;
+  durum: CekilisDurumu;
+};
+
 /** Bölgeye (il ya da ilçe) göre değiştirilebilen kazanım miktarları. */
 export type BolgeselKazanim = 'gunlukGiris' | 'kampanya' | 'yorum' | 'haritaFoto' | 'instagramHikaye' | 'davetEden' | 'davetEdilen' | 'yeniIlce';
 
@@ -122,6 +150,11 @@ export type Ayarlar = {
     erkenErisim: boolean;
     /** Erken erişimde Plus üyelerinin kaç saat önce kullanabildiği. */
     erkenSaat: number;
+  };
+  /** Çekilişler. Genel anahtar varsayılan olarak kapalı; MPİ izni olmadan açılmamalı. */
+  cekilis: {
+    acik: boolean;
+    liste: Cekilis[];
   };
   /** Seviye ve haftalık görevler (KeePara sekmesi). */
   oyun: {
@@ -201,6 +234,26 @@ export const varsayilanAyarlar: Ayarlar = {
   },
   plus: { ozelKampanya: true, erkenErisim: true, erkenSaat: 24 },
   oyun: { acik: true, seviyeler: varsayilanSeviyeler, gorevler: varsayilanGorevler },
+  cekilis: {
+    acik: false,
+    liste: [
+      {
+        id: 'ck-ornek',
+        ad: 'Ocak çekilişi',
+        odul: 'Harşena Kahvaltı Evi’nde 2 kişilik serpme kahvaltı',
+        businessId: 'b4',
+        biletBedeli: 50,
+        kisiBasiEnFazla: 5,
+        kazananSayisi: 3,
+        satisBitis: '2027-01-28',
+        cekilisTarihi: '2027-01-31',
+        izinNo: '',
+        izinTarihi: '',
+        kosullar: '18 yaşından büyük keskee kullanıcıları katılabilir. Biletler yalnızca KeePara ile alınır; KeePara parayla satılmaz. Kazananlar uygulamada ve e-postayla duyurulur. Ödül başkasına devredilemez, paraya çevrilemez.',
+        durum: 'taslak',
+      },
+    ],
+  },
   keepara: { instagramHesabi: '@keskee', paylasimLinki: '' },
   magaza: varsayilanMagaza,
   bolgeler: {},
@@ -221,6 +274,7 @@ export function birlestir(kayitli: Partial<Ayarlar> | null | undefined): Ayarlar
     kazanim: { ...v.kazanim, ...kayitli.kazanim },
     plus: { ...v.plus, ...kayitli.plus },
     oyun: { ...v.oyun, ...kayitli.oyun },
+    cekilis: { ...v.cekilis, ...kayitli.cekilis },
     keepara: { ...v.keepara, ...kayitli.keepara },
     magaza: kayitli.magaza ?? v.magaza,
     bolgeler: kayitli.bolgeler ?? {},
@@ -304,6 +358,33 @@ export function plusYillikTasarruf(a: Ayarlar) {
 
 /** "120 keskee coin" */
 export const coinYaz = (a: Ayarlar, n: number) => `${n.toLocaleString('tr-TR')} ${a.coin.ad}`;
+
+/* ---------- Çekiliş ---------- */
+
+export const tarihGecerli = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+
+/** MPİ izin numarası ve tarihi girilmiş mi. */
+export const izinVar = (c: Cekilis) => c.izinNo.trim().length > 0 && tarihGecerli(c.izinTarihi);
+
+/** Yayına almayı engelleyen eksikler. */
+export function cekilisHatalari(c: Cekilis): string[] {
+  const h: string[] = [];
+  if (!c.ad.trim()) h.push('Çekilişe bir ad verin.');
+  if (!c.odul.trim()) h.push('Ödülü yazın.');
+  if (!(c.biletBedeli > 0)) h.push('Bilet bedeli 0’dan büyük olmalı.');
+  if (!(c.kazananSayisi >= 1)) h.push('En az 1 kazanan olmalı.');
+  if (!tarihGecerli(c.satisBitis) || !tarihGecerli(c.cekilisTarihi)) h.push('Tarihleri YYYY-AA-GG biçiminde yazın.');
+  else if (c.cekilisTarihi < c.satisBitis) h.push('Çekiliş günü satış bitişinden önce olamaz.');
+  if (!izinVar(c)) h.push('Milli Piyango İdaresi izin sayısı ve tarihi girilmeden yayına alınamaz.');
+  if (c.kosullar.trim().length < 20) h.push('Katılım koşullarını yazın.');
+  return h;
+}
+
+/** Müşteri bu çekilişi görür mü: genel anahtar açık, izin girilmiş, yayında ya da sonuçlanmış. */
+export const cekilisGorunur = (a: Ayarlar, c: Cekilis) => a.cekilis.acik && izinVar(c) && (c.durum === 'yayinda' || c.durum === 'bitti');
+
+/** Bilet satışı açık mı. */
+export const biletSatisiAcik = (c: Cekilis, simdi = new Date()) => c.durum === 'yayinda' && gunAnahtari(simdi) <= c.satisBitis;
 
 /* ---------- Bölgesel kazanım ---------- */
 

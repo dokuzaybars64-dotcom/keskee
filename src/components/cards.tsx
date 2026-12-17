@@ -153,7 +153,7 @@ export function VenueCard({ business, liveCount, width, mesafe }: { business: Bu
 }
 
 /** Kupon kenarındaki yarım daire çentik ("kes" buradan): zemin renginde daire, kart kenarını kırpar. */
-function Notch({ edge, x, color, border }: { edge: 'top' | 'bottom'; x: number; color: string; border: string }) {
+export function Notch({ edge, x, color, border }: { edge: 'top' | 'bottom'; x: number; color: string; border: string }) {
   const d = 14;
   return (
     <View
@@ -164,7 +164,7 @@ function Notch({ edge, x, color, border }: { edge: 'top' | 'bottom'; x: number; 
 }
 
 /** Kesik çizgi (dikey). */
-function DashedLine({ color }: { color: string }) {
+export function DashedLine({ color }: { color: string }) {
   return (
     <View pointerEvents="none" style={{ width: 1, alignSelf: 'stretch', marginVertical: space[2], justifyContent: 'space-between', overflow: 'hidden' }}>
       {Array.from({ length: 16 }, (_, i) => (

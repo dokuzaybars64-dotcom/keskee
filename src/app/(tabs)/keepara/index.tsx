@@ -5,6 +5,7 @@ import { Alert, Share, View } from 'react-native';
 import { Button } from '@/components/button';
 import { CoinKarti } from '@/components/ekosistem/coin';
 import { KanitOzeti, KazanSatiri } from '@/components/ekosistem/keepara';
+import { Cekilisler } from '@/components/ekosistem/cekilis-karti';
 import { HaftalikGorevler, Rozetler, SeviyeKarti } from '@/components/ekosistem/oyun';
 import { Icon } from '@/components/icon';
 import { Screen, Section, SectionAction } from '@/components/screen';
@@ -92,6 +93,8 @@ export default function KeeParaEkrani() {
       </Section>
 
       <Magaza />
+
+      <Cekilisler />
 
       {benim.length > 0 ? (
         <Section title="Gönderilerim" overline="ONAY DURUMU">

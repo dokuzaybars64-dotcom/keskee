@@ -14,6 +14,7 @@ import { useColorScheme } from 'react-native';
 
 import { LaunchOverlay } from '@/components/launch-overlay';
 import { AyarlarProvider } from '@/ekosistem/ayarlar-context';
+import { CekilisProvider } from '@/ekosistem/cekilis';
 import { CuzdanProvider } from '@/ekosistem/cuzdan';
 import { KanitProvider } from '@/ekosistem/kanitlar';
 import { AuthProvider } from '@/lib/auth';
@@ -53,6 +54,7 @@ export default function RootLayout() {
       <BasvuruProvider>
       <CuzdanProvider>
       <KanitProvider>
+      <CekilisProvider>
       <BildirimProvider>
       <KampanyaTalepProvider>
       <ThemeProvider value={navTheme}>
@@ -107,6 +109,7 @@ export default function RootLayout() {
           <Stack.Screen name="yonetici/keepara" options={{ title: 'KeePara' }} />
           <Stack.Screen name="yonetici/magaza" options={{ title: 'Mağaza' }} />
           <Stack.Screen name="yonetici/oyun" options={{ title: 'Seviye ve görevler' }} />
+          <Stack.Screen name="yonetici/cekilis" options={{ title: 'Çekilişler' }} />
           <Stack.Screen name="yonetici/bolgeler" options={{ title: 'Bölgeler' }} />
           <Stack.Screen name="yonetici/bolge/[il]/index" options={{ title: 'İl' }} />
           <Stack.Screen name="yonetici/bolge/[il]/[ilce]" options={{ title: 'İlçe' }} />
@@ -120,6 +123,7 @@ export default function RootLayout() {
       </ThemeProvider>
       </KampanyaTalepProvider>
       </BildirimProvider>
+      </CekilisProvider>
       </KanitProvider>
       </CuzdanProvider>
       </BasvuruProvider>

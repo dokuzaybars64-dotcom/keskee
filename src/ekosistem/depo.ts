@@ -41,6 +41,7 @@ export const depo: Depo = yerelDepo;
 
 export const ANAHTAR = {
   ayarlar: 'ayarlar-v1',
+  cekilis: 'cekilis-v1',
   cuzdanlar: 'cuzdanlar-v1',
   kanitlar: 'kanitlar-v1',
   oturum: 'oturum-v1',
