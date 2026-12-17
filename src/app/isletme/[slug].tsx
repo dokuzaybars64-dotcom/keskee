@@ -16,7 +16,9 @@ import { PhotoBox } from '@/components/photo-box';
 import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
 import { businessesForStaticParams, campaignsOfBusiness, getBusiness, getCategory, getDistrict } from '@/data';
+import { useMekanGalerisi, useMekanGorseli } from '@/ekosistem/fotograflar';
 import { useIsletmeRozeti } from '@/ekosistem/rozet';
+import { MekanGalerisi } from '@/components/mekan-galerisi';
 import { useFavorite } from '@/lib/use-favorite';
 import { openMap, shareVenue } from '@/lib/venue-actions';
 import { fonts, gradients, MAX_WIDTH, space, useColors } from '@/theme';
@@ -51,6 +53,8 @@ function Detail({ slug }: { slug: string }) {
   const b = getBusiness(slug)!;
   const fav = useFavorite(b.id);
   const rozet = useIsletmeRozeti(b);
+  const gorsel = useMekanGorseli(b);
+  const galeri = useMekanGalerisi(b);
   const live = campaignsOfBusiness(b.id);
   const district = getDistrict(b.districtId)?.name;
 
@@ -118,7 +122,7 @@ function Detail({ slug }: { slug: string }) {
           <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: coverH }, coverStyle]}>
             <Link.AppleZoomTarget>
               <View style={{ flex: 1 }}>
-                <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={null} categoryId={b.categoryId} name={b.name} style={{ flex: 1 }} />
+                <PhotoBox tone={b.photoTones[0]} photo={gorsel} ratio={null} categoryId={b.categoryId} name={b.name} style={{ flex: 1 }} />
               </View>
             </Link.AppleZoomTarget>
             <LinearGradient colors={gradients(c).scrimTop} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: headerH + 40 }} pointerEvents="none" />
@@ -160,6 +164,8 @@ function Detail({ slug }: { slug: string }) {
               <Icon ios="square.and.arrow.up" md="share" size={19} color={c.ink} />
             </Eylem>
           </View>
+
+          {galeri.length > 1 ? <MekanGalerisi fotolar={galeri} ad={b.name} /> : null}
 
           <Section title="Kampanyalar" note={live.length ? `${live.length} yayında` : undefined}>
             {live.length === 0 ? <Text color="inkMuted">Şu an yayında kampanya yok.</Text> : null}

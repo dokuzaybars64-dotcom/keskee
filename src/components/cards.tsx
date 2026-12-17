@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
 import { anYazi, daysLeft, erkenErisimSuruyor, gecerlilikYazi, getCategory, getDistrict, plusKilidi, type Business, type Campaign, type CampaignWithBusiness } from '@/data';
 import { useBenimCuzdanim } from '@/ekosistem/cuzdan';
+import { useMekanGorseli } from '@/ekosistem/fotograflar';
 import { useIsletmeRozeti } from '@/ekosistem/rozet';
 import { useFavorite } from '@/lib/use-favorite';
 import { openMap, shareVenue } from '@/lib/venue-actions';
@@ -88,6 +89,7 @@ export function VenueCard({ business, liveCount, width, mesafe }: { business: Bu
   const c = useColors();
   const fav = useFavorite(business.id);
   const rozet = useIsletmeRozeti(business);
+  const gorsel = useMekanGorseli(business);
   const href = { pathname: '/isletme/[slug]', params: { slug: business.slug } } as const;
   const category = getCategory(business.categoryId)?.name;
   const district = getDistrict(business.districtId)?.name;
@@ -99,7 +101,7 @@ export function VenueCard({ business, liveCount, width, mesafe }: { business: Bu
       // Link asChild (Slot) dizi stil kabul etmez: düzleştir.
       style={StyleSheet.flatten([{ width, gap: space[2] } satisfies ViewStyle])}>
       <View style={{ borderRadius: radius.md, overflow: 'hidden', backgroundColor: c.surfaceSunken }}>
-        <PhotoBox tone={business.photoTones[0]} photo={business.photo} ratio={4 / 5} categoryId={business.categoryId} name={business.name} />
+        <PhotoBox tone={business.photoTones[0]} photo={gorsel} ratio={4 / 5} categoryId={business.categoryId} name={business.name} />
         {rozet.premium ? (
           <View style={{ position: 'absolute', top: space[2], left: space[2] }}>
             <GoldBadge label="Premium" />
@@ -226,6 +228,7 @@ export function Coupon({
 export function CampaignCard({ campaign, featured, mesafe }: { campaign: CampaignWithBusiness; featured?: boolean; mesafe?: string }) {
   const c = useColors();
   const b = campaign.business;
+  const gorsel = useMekanGorseli(b);
   const gecerlilik = gecerlilikYazi(campaign);
   return (
     <Link href={{ pathname: '/kampanya/[id]', params: { id: campaign.id } }} asChild>
@@ -235,7 +238,7 @@ export function CampaignCard({ campaign, featured, mesafe }: { campaign: Campaig
           featured={featured}
           aside={
             <View style={{ width: 52, height: 52, borderRadius: radius.sm, overflow: 'hidden' }}>
-              <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={1} categoryId={b.categoryId} compact />
+              <PhotoBox tone={b.photoTones[0]} photo={gorsel} ratio={1} categoryId={b.categoryId} compact />
             </View>
           }>
           {featured ? <GoldBadge label="Öne çıkan" /> : null}
@@ -265,6 +268,7 @@ export function CampaignCard({ campaign, featured, mesafe }: { campaign: Campaig
 export function FeaturedCard({ campaign, width }: { campaign: CampaignWithBusiness; width: number }) {
   const c = useColors();
   const b = campaign.business;
+  const gorsel = useMekanGorseli(b);
   const value = valueOrWord(campaign);
   const ends = endsText(campaign);
   return (
@@ -272,7 +276,7 @@ export function FeaturedCard({ campaign, width }: { campaign: CampaignWithBusine
       <Link.AppleZoom>
         <PressableScale accessibilityRole="link" accessibilityLabel={`Öne çıkan: ${campaign.title}, ${b.name}`} style={{ width, gap: space[3] }}>
           <View style={{ borderRadius: radius.md, overflow: 'hidden', backgroundColor: c.surfaceSunken }}>
-            <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={4 / 3} categoryId={b.categoryId} name={b.name} />
+            <PhotoBox tone={b.photoTones[0]} photo={gorsel} ratio={4 / 3} categoryId={b.categoryId} name={b.name} />
           </View>
           {/* Damga: fotoğrafın sol alt köşesine taşan, hafif eğik değer etiketi */}
           <View

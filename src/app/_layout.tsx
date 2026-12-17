@@ -16,6 +16,7 @@ import { LaunchOverlay } from '@/components/launch-overlay';
 import { AyarlarProvider } from '@/ekosistem/ayarlar-context';
 import { CekilisProvider } from '@/ekosistem/cekilis';
 import { CuzdanProvider } from '@/ekosistem/cuzdan';
+import { FotoProvider } from '@/ekosistem/fotograflar';
 import { KanitProvider } from '@/ekosistem/kanitlar';
 import { AuthProvider } from '@/lib/auth';
 import { BasvuruProvider } from '@/lib/basvurular';
@@ -52,6 +53,7 @@ export default function RootLayout() {
     <AuthProvider>
       <AyarlarProvider>
       <BasvuruProvider>
+      <FotoProvider>
       <CuzdanProvider>
       <KanitProvider>
       <CekilisProvider>
@@ -110,6 +112,8 @@ export default function RootLayout() {
           <Stack.Screen name="yonetici/magaza" options={{ title: 'Mağaza' }} />
           <Stack.Screen name="yonetici/oyun" options={{ title: 'Seviye ve görevler' }} />
           <Stack.Screen name="yonetici/cekilis" options={{ title: 'Çekilişler' }} />
+          <Stack.Screen name="yonetici/fotograflar" options={{ title: 'Mekan fotoğrafları' }} />
+          <Stack.Screen name="isyeri/fotograflar" options={{ title: 'Fotoğraflar' }} />
           <Stack.Screen name="yonetici/bolgeler" options={{ title: 'Bölgeler' }} />
           <Stack.Screen name="yonetici/bolge/[il]/index" options={{ title: 'İl' }} />
           <Stack.Screen name="yonetici/bolge/[il]/[ilce]" options={{ title: 'İlçe' }} />
@@ -126,6 +130,7 @@ export default function RootLayout() {
       </CekilisProvider>
       </KanitProvider>
       </CuzdanProvider>
+      </FotoProvider>
       </BasvuruProvider>
       </AyarlarProvider>
     </AuthProvider>

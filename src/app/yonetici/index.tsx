@@ -8,6 +8,7 @@ import { Kisayol } from '@/components/yonetici/ekosistem-menusu';
 import { iller, toplamIlce } from '@/data/turkiye';
 import { formatYuzde, sansToplami, tl } from '@/ekosistem/ayarlar';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
+import { useFotograflar } from '@/ekosistem/fotograflar';
 import { useKanitlar } from '@/ekosistem/kanitlar';
 import { useAuth } from '@/lib/auth';
 import { useBasvurular } from '@/lib/basvurular';
@@ -24,13 +25,15 @@ export default function YoneticiAnaSayfa() {
   const { basvurular } = useBasvurular();
   const { talepler } = useKampanyaTalepleri();
   const { kanitlar } = useKanitlar();
+  const { fotolar } = useFotograflar();
   if (user?.role !== 'yonetici') return <Redirect href="/giris" />;
 
   const bekleyenBasvuru = basvurular.filter((b) => b.status === 'beklemede').length;
   const bekleyenKampanya = talepler.filter((t) => t.status === 'onay-bekliyor').length;
   const bekleyenKanit = kanitlar.filter((k) => k.durum === 'bekliyor').length;
   const ozelBolge = Object.values(a.bolgeler).filter((b) => Object.keys(b.kazanim).length > 0).length;
-  const toplamBekleyen = bekleyenBasvuru + bekleyenKampanya + bekleyenKanit;
+  const bekleyenFoto = fotolar.filter((f) => f.durum === 'bekliyor').length;
+  const toplamBekleyen = bekleyenBasvuru + bekleyenKampanya + bekleyenKanit + bekleyenFoto;
 
   return (
     <Screen>
@@ -55,6 +58,7 @@ export default function YoneticiAnaSayfa() {
         <View style={{ gap: space[2] }}>
           <Kisayol ios="person.badge.plus" md="person_add" baslik="Üye iş yeri başvuruları" alt="Vergi levhası kontrolü, onay ve red" href="/yonetici/basvurular" sayi={bekleyenBasvuru} />
           <Kisayol ios="megaphone" md="campaign" baslik="Kampanya onayları" alt="İş yerlerinin yayına göndermek istediği kampanyalar" href="/yonetici/kampanyalar" sayi={bekleyenKampanya} />
+          <Kisayol ios="photo.stack" md="photo_library" baslik="Mekan fotoğrafları" alt={a.fotograf.demoGorseller ? 'İşletmelerin yüklediği fotoğraflar · demo görseller açık' : 'İşletmelerin yüklediği fotoğraflar'} href="/yonetici/fotograflar" sayi={bekleyenFoto} />
           <Kisayol ios="photo.on.rectangle" md="photo_library" baslik={`${a.coin.ad} gönderileri`} alt="Google Haritalar yorumu ve Instagram hikayesi ekran görüntüleri" href="/yonetici/keepara-onaylari" sayi={bekleyenKanit} />
         </View>
       </Section>

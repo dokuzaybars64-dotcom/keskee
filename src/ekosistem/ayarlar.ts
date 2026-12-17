@@ -151,6 +151,11 @@ export type Ayarlar = {
     /** Erken erişimde Plus üyelerinin kaç saat önce kullanabildiği. */
     erkenSaat: number;
   };
+  /** Mekan fotoğrafları. */
+  fotograf: {
+    /** İşletmenin onaylı fotoğrafı yokken Google Haritalar'dan alınan demo görseller gösterilsin mi. Yayından önce kapatılmalı. */
+    demoGorseller: boolean;
+  };
   /** Çekilişler. Genel anahtar varsayılan olarak kapalı; MPİ izni olmadan açılmamalı. */
   cekilis: {
     acik: boolean;
@@ -234,6 +239,7 @@ export const varsayilanAyarlar: Ayarlar = {
   },
   plus: { ozelKampanya: true, erkenErisim: true, erkenSaat: 24 },
   oyun: { acik: true, seviyeler: varsayilanSeviyeler, gorevler: varsayilanGorevler },
+  fotograf: { demoGorseller: true },
   cekilis: {
     acik: false,
     liste: [
@@ -275,6 +281,7 @@ export function birlestir(kayitli: Partial<Ayarlar> | null | undefined): Ayarlar
     plus: { ...v.plus, ...kayitli.plus },
     oyun: { ...v.oyun, ...kayitli.oyun },
     cekilis: { ...v.cekilis, ...kayitli.cekilis },
+    fotograf: { ...v.fotograf, ...kayitli.fotograf },
     keepara: { ...v.keepara, ...kayitli.keepara },
     magaza: kayitli.magaza ?? v.magaza,
     bolgeler: kayitli.bolgeler ?? {},

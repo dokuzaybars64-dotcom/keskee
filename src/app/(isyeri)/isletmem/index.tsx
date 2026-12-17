@@ -50,6 +50,7 @@ export default function Isletmem() {
       <PaketKarti />
 
       <GezinmeSatiri altin baslik="Paketler" alt="Ücretsiz, Pro ve Pro Plus karşılaştırması, mavi tik" href="/isyeri/paketler" />
+      <GezinmeSatiri simge="foto" baslik="Fotoğraflar" alt="Mekan fotoğraflarınızı yükleyin; onaylanınca sayfanızda görünür" href="/isyeri/fotograflar" />
       <GezinmeSatiri simge="qr" baslik="Kasa QR kodu" alt="Müşteri kampanyayı kullanırken okutur; masa kartı olarak yazdırın" href="/isyeri/qr" />
 
       <Section title="Vergi levhası">

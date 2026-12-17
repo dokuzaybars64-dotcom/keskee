@@ -16,6 +16,7 @@ import { anYazi, campaignsForStaticParams, formatDate, gecerlilikYazi, getCampai
 import { bolgeKazanimi, coinYaz } from '@/ekosistem/ayarlar';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
 import { bolgeOf } from '@/ekosistem/cuzdan';
+import { useMekanGorseli } from '@/ekosistem/fotograflar';
 import { shareCampaign } from '@/lib/venue-actions';
 import { gradients, MAX_WIDTH, radius, space, useColors } from '@/theme';
 
@@ -64,6 +65,7 @@ function Detay({ k }: { k: CampaignWithBusiness }) {
   const { width: winW } = useWindowDimensions();
   const { ayarlar } = useAyarlar();
   const b = k.business;
+  const gorsel = useMekanGorseli(b);
   const district = getDistrict(b.districtId)?.name;
   const value = campaignValue(k);
   const kalan = useKalan(k.endsAt);
@@ -83,7 +85,7 @@ function Detay({ k }: { k: CampaignWithBusiness }) {
         contentContainerStyle={{ paddingBottom: insets.bottom + space[10], width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' }}>
         <Link.AppleZoomTarget>
           <View style={{ height: Math.round(width * 0.62) }}>
-            <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={null} categoryId={b.categoryId} name={b.name} style={{ flex: 1 }} />
+            <PhotoBox tone={b.photoTones[0]} photo={gorsel} ratio={null} categoryId={b.categoryId} name={b.name} style={{ flex: 1 }} />
             <LinearGradient colors={gradients(c).scrimTop} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: insets.top + 80 }} pointerEvents="none" />
           </View>
         </Link.AppleZoomTarget>
@@ -120,7 +122,7 @@ function Detay({ k }: { k: CampaignWithBusiness }) {
               haptic="light"
               style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[3], borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
               <View style={{ width: 44, height: 44, borderRadius: radius.sm, overflow: 'hidden' }}>
-                <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={1} categoryId={b.categoryId} compact />
+                <PhotoBox tone={b.photoTones[0]} photo={gorsel} ratio={1} categoryId={b.categoryId} compact />
               </View>
               <View style={{ flex: 1 }}>
                 <Text variant="title3" numberOfLines={1}>
