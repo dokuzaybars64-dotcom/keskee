@@ -59,6 +59,15 @@ export default function CarkEkrani() {
     }, DONUS_SURESI + 150);
   };
 
+  // Çarka dokunmak Çevir düğmesiyle aynı kuralları uygular; çevrilemiyorsa nedenini gösterir.
+  const carkaDokun = () => {
+    if (donuyor) return;
+    if (!acik) return Alert.alert('Çark kapalı', 'Çark şu an açık değil.');
+    if (!user) return router.push('/giris');
+    if (hak.kalan <= 0) return Alert.alert('Hakkın kalmadı', `Bugünkü haklarını kullandın. Yeni hakların: ${sonrakiHakMetni()}`);
+    cevirBas();
+  };
+
   const ekHak = () => {
     if (!userId) return;
     const r = ekHakAl(userId);
@@ -79,7 +88,7 @@ export default function CarkEkrani() {
       </View>
 
       <View style={{ alignItems: 'center' }}>
-        <Carki ref={carki} boyut={boyut} dilimler={dilimler.map((d) => ({ id: d.odul.id, kisa: odulKisa(ayarlar, d.odul), ad: odulAdi(ayarlar, d.odul), tur: d.odul.tur }))} />
+        <Carki ref={carki} boyut={boyut} onDokun={carkaDokun} dilimler={dilimler.map((d) => ({ id: d.odul.id, kisa: odulKisa(ayarlar, d.odul), ad: odulAdi(ayarlar, d.odul), tur: d.odul.tur }))} />
       </View>
 
       {!acik ? (

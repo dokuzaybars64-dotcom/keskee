@@ -1,5 +1,5 @@
 import { forwardRef, useImperativeHandle } from 'react';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
@@ -22,7 +22,7 @@ const nokta = (m: number, r: number, aci: number) => {
 export type CarkDilimi = { id: string; kisa: string; ad: string; tur: OdulTuru };
 
 /** Ödül çarkı: coin kırmızı, işyeri ödülü koyu kırmızı, Plus altın, "tekrar dene" açık renk. */
-export const Carki = forwardRef<CarkiRef, { boyut: number; dilimler: CarkDilimi[] }>(function Carki({ boyut, dilimler: oduller }, ref) {
+export const Carki = forwardRef<CarkiRef, { boyut: number; dilimler: CarkDilimi[]; onDokun?: () => void }>(function Carki({ boyut, dilimler: oduller, onDokun }, ref) {
   const c = useColors();
   const aci = useSharedValue(0);
   const donen = useAnimatedStyle(() => ({ transform: [{ rotate: `${aci.get()}deg` }] }));
@@ -49,7 +49,13 @@ export const Carki = forwardRef<CarkiRef, { boyut: number; dilimler: CarkDilimi[
 
   return (
     <View style={{ width: boyut, height: boyut + 14, alignItems: 'center' }} accessibilityRole="image" accessibilityLabel={`Ödül çarkı: ${oduller.map((o) => o.ad).join(', ')}`}>
-      <Animated.View style={[{ width: boyut, height: boyut, marginTop: 14 }, donen]}>
+      <Pressable
+        disabled={!onDokun}
+        onPress={onDokun}
+        accessibilityRole={onDokun ? 'button' : undefined}
+        accessibilityLabel="Çarkı çevir"
+        style={{ width: boyut, height: boyut, marginTop: 14 }}>
+      <Animated.View style={[{ width: boyut, height: boyut }, donen]}>
         <Svg width={boyut} height={boyut}>
           <Circle cx={m} cy={m} r={m - 2} fill={c.brandDeep} />
           {oduller.map((o, i) => {
@@ -82,6 +88,7 @@ export const Carki = forwardRef<CarkiRef, { boyut: number; dilimler: CarkDilimi[
           <Circle cx={m} cy={m} r={boyut * 0.045} fill={c.brand} />
         </Svg>
       </Animated.View>
+      </Pressable>
       {/* Sabit ok: kazanan dilimi gösterir */}
       <View style={{ position: 'absolute', top: 0 }} pointerEvents="none">
         <Svg width={34} height={36}>

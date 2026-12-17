@@ -23,7 +23,7 @@ Amasya ve ilçelerindeki kafe, restoran vb. kampanyalarını gösteren uygulama.
 
 ## Ekranlar: müşteri
 - `(tabs)/index.tsx` ana sayfa (ilçe/kategori, vitrin, KeePara şeridi)
-- `(tabs)/cark/index.tsx` ödül çarkı
+- `(tabs)/cark/index.tsx` ödül çarkı (çarkın üstüne dokunmak da çevirir; `components/cark/carki.tsx` `onDokun`, kurallar Çevir düğmesiyle aynı)
 - `(tabs)/favoriler/index.tsx` favoriler
 - `(tabs)/keepara/index.tsx` bakiye, seri, kazanma yolları, mağaza; `keepara/gonder.tsx` ekran görüntüsüyle onaya gönderme
 - `(tabs)/_layout.tsx` alt menü (web: `_layout.web.tsx`)
