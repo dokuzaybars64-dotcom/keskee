@@ -75,6 +75,8 @@ Amasya ve ilçelerindeki kafe, restoran vb. kampanyalarını gösteren uygulama.
 - Haritalar yorumu/fotoğrafı ve Instagram hikayesi otomatik doğrulanamaz: ekran görüntüsü + yönetici onayı, işletme başına bir yorum, haftalık sınırlar.
 - Fiyat, miktar, sınır, şans koda gömülmez; yönetici panelinden ayarlanır. Miktarlar Türkiye ← il ← ilçe olarak ezilir.
 - Yönetici paneli tek sayfa olmaz, bölümlere ayrılır, karmaşık olmaz.
+- Bölge yayını (668701e): varsayılan yalnızca Amasya yayında, kararlar `ayarlar.yayin`, hesap `ayarlar.ts` `bolgeYayinda`. İl kapalıysa tüm ilçeleri kapalı; il açılınca ilçenin kendi kararı korunur. Düğme/rozet ve kaldırma onayı `components/yonetici/bolge-yayin.tsx`.
+- Müşteri ekranlarında yayın süzgeci `useBolgeAcik()` ile yapılır (`listCampaigns`/`listBusinesses` `acik` alanı; `campaignsOfBusiness` çağıran ekran kendisi süzer). Kullananlar: ana sayfa, favoriler, `kampanyalar`, `kampanya/[id]`, `isletme/[slug]`, `plus`, `hesabim`; "yakında" etiketi `location-picker`, `filtre`, `tanitim`. Yeni müşteri listesi de bunu kullanmalı.
 - Çark ücretsiz; aktif ödül şansları toplamı %100.
 - Çekiliş varsayılan kapalı, MPİ izin no ve tarihi olmadan açılmaz; uygulamadaki çekim yalnızca önizleme.
 - Yayında yalnızca işletmenin yüklediği ve yöneticinin onayladığı fotoğraflar görünür (en az 1200 px, en çok 12). Google görselleri yalnızca demo ("Demo görselleri göster").
@@ -89,7 +91,6 @@ Amasya ve ilçelerindeki kafe, restoran vb. kampanyalarını gösteren uygulama.
 - İzinler: kamera (kasa QR) ve konum (Yakınımda) metinleri `app.json`'da. Yeni native paket/izin sonrası IPA yeniden derlenmeli.
 
 ## Açık işler
-- İl/ilçe yayın düğmeleri (bölgeyi müşteriye açma/kapama): 2026-12-17'de başka bir thread üzerinde çalışıyor. İlgili: `ayarlar.ts` `bolgeYayinda`, `useBolgeAcik`, `components/yonetici/bolge-yayin.tsx`.
 - 12 Supabase (hesap + Frankfurt projesi kullanıcıdan). Geçiş noktaları: `data/index.ts`, `ekosistem/depo.ts`, `lib/auth.tsx`.
 - 13 gerçek push (Apple Developer, expo.dev, Android için Firebase).
 - 14 gerçek uygulama içi satın alma (RevenueCat önerildi; App Store Connect, Play Console).
