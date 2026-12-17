@@ -56,6 +56,15 @@ export function listBusinesses(f: Filter = {}) {
     .map((b) => ({ ...b, liveCampaigns: campaigns.filter((c) => c.businessId === b.id && isLive(c)) }));
 }
 
+/** Tek kampanya (işletmesiyle); yayında değilse de döner, ekran durumunu kendisi gösterir. */
+export function getCampaign(id: string): CampaignWithBusiness | undefined {
+  const c = campaigns.find((x) => x.id === id);
+  const business = c ? getBusiness(c.businessId) : undefined;
+  return c && business ? { ...c, business } : undefined;
+}
+
+export const campaignsForStaticParams = () => campaigns.filter(isLive).map((c) => c.id);
+
 export const campaignsOfBusiness = (businessId: string, onlyLive = true) =>
   campaigns.filter((c) => c.businessId === businessId && (!onlyLive || isLive(c)));
 

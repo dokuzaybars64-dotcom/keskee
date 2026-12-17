@@ -195,7 +195,7 @@ export function Coupon({
 export function CampaignCard({ campaign, featured }: { campaign: CampaignWithBusiness; featured?: boolean }) {
   const b = campaign.business;
   return (
-    <Link href={{ pathname: '/isletme/[slug]', params: { slug: b.slug } }} asChild>
+    <Link href={{ pathname: '/kampanya/[id]', params: { id: campaign.id } }} asChild>
       <PressableScale accessibilityRole="link" accessibilityLabel={`${campaign.title}, ${b.name}`}>
         <Coupon
           campaign={campaign}
@@ -229,7 +229,7 @@ export function FeaturedCard({ campaign, width }: { campaign: CampaignWithBusine
   const value = valueOrWord(campaign);
   const ends = endsText(campaign);
   return (
-    <Link href={{ pathname: '/isletme/[slug]', params: { slug: b.slug } }} asChild>
+    <Link href={{ pathname: '/kampanya/[id]', params: { id: campaign.id } }} asChild>
       <Link.AppleZoom>
         <PressableScale accessibilityRole="link" accessibilityLabel={`Öne çıkan: ${campaign.title}, ${b.name}`} style={{ width, gap: space[3] }}>
           <View style={{ borderRadius: radius.md, overflow: 'hidden', backgroundColor: c.surfaceSunken }}>

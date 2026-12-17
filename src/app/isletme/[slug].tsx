@@ -8,7 +8,6 @@ import { scheduleOnRN } from 'react-native-worklets';
 
 import { Button } from '@/components/button';
 import { Coupon, EndsBadge, GoldBadge } from '@/components/cards';
-import { KampanyaKullan } from '@/components/ekosistem/kampanya-kullan';
 import { MaviTik } from '@/components/ekosistem/mavi-tik';
 import { PressableScale } from '@/components/pressable-scale';
 import { HeartBurst } from '@/components/heart-burst';
@@ -16,7 +15,7 @@ import { Icon } from '@/components/icon';
 import { PhotoBox } from '@/components/photo-box';
 import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
-import { businessesForStaticParams, campaignsOfBusiness, formatDate, getBusiness, getCategory, getDistrict } from '@/data';
+import { businessesForStaticParams, campaignsOfBusiness, getBusiness, getCategory, getDistrict } from '@/data';
 import { useIsletmeRozeti } from '@/ekosistem/rozet';
 import { useFavorite } from '@/lib/use-favorite';
 import { openMap, shareVenue } from '@/lib/venue-actions';
@@ -175,26 +174,23 @@ function Detail({ slug }: { slug: string }) {
           <Section title="Kampanyalar" note={live.length ? `${live.length} yayında` : undefined}>
             {live.length === 0 ? <Text color="inkMuted">Şu an yayında kampanya yok.</Text> : null}
             {live.map((k) => (
-              <Coupon key={k.id} campaign={k} featured={k.featured}>
-                {k.featured ? <GoldBadge label="Öne çıkan" /> : null}
-                <Text variant="title3">{k.title}</Text>
-                <Text variant="bodySm">{k.description}</Text>
-                {k.validDays ? (
-                  <Text variant="caption" color="inkMuted">
-                    Geçerli günler: {k.validDays}
-                  </Text>
-                ) : null}
-                {k.conditions ? (
-                  <Text variant="caption" color="inkMuted">
-                    Koşul: {k.conditions}
-                  </Text>
-                ) : null}
-                <Text variant="caption" color="inkMuted">
-                  {formatDate(k.startsAt)} - {formatDate(k.endsAt)}
-                </Text>
-                <EndsBadge campaign={k} />
-                <KampanyaKullan business={b} campaign={k} />
-              </Coupon>
+              <Link key={k.id} href={{ pathname: '/kampanya/[id]', params: { id: k.id } }} asChild>
+                <PressableScale accessibilityRole="link" accessibilityLabel={`${k.title}, ayrıntılar ve kullan`}>
+                  <Coupon campaign={k} featured={k.featured}>
+                    {k.featured ? <GoldBadge label="Öne çıkan" /> : null}
+                    <Text variant="title3">{k.title}</Text>
+                    <Text variant="bodySm" color="inkMuted" numberOfLines={2}>
+                      {k.description}
+                    </Text>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[2], marginTop: 2 }}>
+                      <EndsBadge campaign={k} />
+                      <Text variant="label" color="brandText" style={{ marginLeft: 'auto' }}>
+                        Ayrıntılar ›
+                      </Text>
+                    </View>
+                  </Coupon>
+                </PressableScale>
+              </Link>
             ))}
           </Section>
 

@@ -22,7 +22,7 @@ type Adim = 'qr' | 'kod' | 'sonuc';
  * ya da QR + müşterinin tek kullanımlık kodu. Kamera ile okutma ve kasiyer onayı sunucu bağlanınca
  * gerçek olacak; şimdilik adımlar elle geçilir. Kullanım coin kazandırır (günlük limitlerle).
  */
-export function KampanyaKullan({ business, campaign }: { business: Business; campaign: Campaign }) {
+export function KampanyaKullan({ business, campaign, buyuk }: { business: Business; campaign: Campaign; /** Kampanya sayfasındaki tam genişlik ana buton. */ buyuk?: boolean }) {
   const c = useColors();
   const { user } = useAuth();
   const { ayarlar, isletmeAyari } = useAyarlar();
@@ -53,7 +53,11 @@ export function KampanyaKullan({ business, campaign }: { business: Business; cam
 
   return (
     <>
-      <Button title={user ? 'Kampanyayı kullan' : 'Kullanmak için giriş yap'} variant="secondary" size="sm" style={{ alignSelf: 'flex-start', marginTop: space[1] }} onPress={ac} />
+      {buyuk ? (
+        <Button title={user ? 'Kampanyayı kullan' : 'Kullanmak için giriş yap'} size="lg" icon={{ ios: 'qrcode.viewfinder', md: 'qr_code_scanner' }} onPress={ac} />
+      ) : (
+        <Button title={user ? 'Kampanyayı kullan' : 'Kullanmak için giriş yap'} variant="secondary" size="sm" style={{ alignSelf: 'flex-start', marginTop: space[1] }} onPress={ac} />
+      )}
       <Modal visible={acik} transparent animationType="fade" onRequestClose={() => setAcik(false)}>
         <View style={{ flex: 1, backgroundColor: c.scrim, justifyContent: 'center', padding: space[6] }}>
           <View style={{ backgroundColor: c.surface, borderRadius: radius.xl, padding: space[6], gap: space[3], alignItems: 'center' }}>

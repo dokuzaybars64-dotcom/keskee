@@ -68,6 +68,7 @@ export default function RootLayout() {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'keskee' }} />
           <Stack.Screen name="(isyeri)" options={{ headerShown: false, title: 'keskee İş Yeri' }} />
           <Stack.Screen name="isletme/[slug]" options={{ title: '', headerTransparent: true }} />
+          <Stack.Screen name="kampanya/[id]" options={{ title: '', headerTransparent: true }} />
           <Stack.Screen
             name="filtre"
             options={{
