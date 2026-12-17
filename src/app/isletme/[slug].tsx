@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, router, Stack, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Platform, ScrollView, useWindowDimensions, View } from 'react-native';
+import { Linking, Platform, useWindowDimensions, View } from 'react-native';
 import Animated, { Extrapolation, interpolate, useAnimatedReaction, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -19,7 +19,7 @@ import { businessesForStaticParams, campaignsOfBusiness, getBusiness, getCategor
 import { useIsletmeRozeti } from '@/ekosistem/rozet';
 import { useFavorite } from '@/lib/use-favorite';
 import { openMap, shareVenue } from '@/lib/venue-actions';
-import { fonts, gradients, MAX_WIDTH, radius, space, useColors } from '@/theme';
+import { fonts, gradients, MAX_WIDTH, space, useColors } from '@/theme';
 
 /** Web çıktısında her işletme için ayrı sayfa üretilir. */
 export function generateStaticParams() {
@@ -118,7 +118,7 @@ function Detail({ slug }: { slug: string }) {
           <Animated.View style={[{ position: 'absolute', top: 0, left: 0, right: 0, height: coverH }, coverStyle]}>
             <Link.AppleZoomTarget>
               <View style={{ flex: 1 }}>
-                <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={null} label="KAPAK FOTOĞRAFI" style={{ flex: 1 }} />
+                <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={null} categoryId={b.categoryId} name={b.name} style={{ flex: 1 }} />
               </View>
             </Link.AppleZoomTarget>
             <LinearGradient colors={gradients(c).scrimTop} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: headerH + 40 }} pointerEvents="none" />
@@ -160,16 +160,6 @@ function Detail({ slug }: { slug: string }) {
               <Icon ios="square.and.arrow.up" md="share" size={19} color={c.ink} />
             </Eylem>
           </View>
-
-          {b.photo ? null : (
-            <ScrollView horizontal contentContainerStyle={{ gap: space[2] }} showsHorizontalScrollIndicator={false}>
-              {b.photoTones.map((t, i) => (
-                <View key={i} style={{ width: 88, borderRadius: radius.md, overflow: 'hidden' }}>
-                  <PhotoBox tone={t} ratio={1} categoryId={b.categoryId} compact />
-                </View>
-              ))}
-            </ScrollView>
-          )}
 
           <Section title="Kampanyalar" note={live.length ? `${live.length} yayında` : undefined}>
             {live.length === 0 ? <Text color="inkMuted">Şu an yayında kampanya yok.</Text> : null}

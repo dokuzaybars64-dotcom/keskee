@@ -2,20 +2,26 @@ import { Image } from 'expo-image';
 import { useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useColors } from '@/theme';
+import { space, useColors } from '@/theme';
+import { KategoriCizimi } from './kategori-cizimi';
 import { Skeleton } from './skeleton';
 import { Text } from './text';
 
 /**
  * İşletme fotoğrafı. `photo` (uygulamadaki dosya ya da internet adresi) varsa expo-image ile
- * gösterilir; yüklenene kadar iskelet (shimmer) görünür. Foto yoksa renkli kutu.
+ * gösterilir; yüklenene kadar iskelet (shimmer) görünür. Foto yoksa sıcak kağıt tonu zemin üstünde
+ * kategoriye göre elle çizilmiş simge ve "Fotoğraf yakında" notu: işletme fotoğraf yükleyene kadar
+ * sayfa bitmiş görünsün. Ton (0-5) zemini değiştirir ki yan yana kutular aynı durmasın.
  */
 export function PhotoBox({
   tone = 0,
   ratio = 4 / 3,
-  label,
+  label: _label,
   photo,
   style,
+  categoryId,
+  name,
+  compact,
 }: {
   tone?: number;
   ratio?: number | null;
@@ -31,11 +37,13 @@ export function PhotoBox({
 }) {
   const c = useColors();
   const [loaded, setLoaded] = useState(false);
-  const tones = [c.brand, c.brandDeep, c.gold, c.brandSoft, c.goldSoft, c.lineStrong];
+  const tones = [c.surfaceSunken, c.brandWash, c.goldSoft];
   const bg = tones[tone % tones.length];
-  const dark = [0, 1, 5].includes(tone % tones.length);
+  const ink = tone % tones.length === 2 ? c.goldText : c.brandText;
   return (
-    <View style={[{ aspectRatio: ratio ?? undefined, backgroundColor: photo ? c.surfaceSunken : bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }, style]}>
+    <View
+      accessibilityLabel={photo ? undefined : name ? `${name}, fotoğraf yakında` : undefined}
+      style={[{ aspectRatio: ratio ?? undefined, backgroundColor: photo ? c.surfaceSunken : bg, alignItems: 'center', justifyContent: 'center', overflow: 'hidden', gap: space[2] }, style]}>
       {photo ? (
         <>
           <Image
@@ -47,11 +55,16 @@ export function PhotoBox({
           />
           {loaded ? null : <Skeleton rounded={0} height="100%" style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />}
         </>
-      ) : label ? (
-        <Text variant="overline" style={{ color: dark ? c.onBrand : c.onGold, opacity: 0.7 }}>
-          {label}
-        </Text>
-      ) : null}
+      ) : compact ? (
+        <KategoriCizimi categoryId={categoryId} size={28} color={ink} />
+      ) : (
+        <>
+          <KategoriCizimi categoryId={categoryId} size={56} color={ink} />
+          <Text variant="caption" style={{ color: ink, opacity: 0.8 }}>
+            Fotoğraf yakında
+          </Text>
+        </>
+      )}
     </View>
   );
 }
