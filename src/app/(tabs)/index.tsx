@@ -1,4 +1,4 @@
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
 import { useEffect, useState } from "react";
 import { ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -23,6 +23,7 @@ import {
   listCampaigns,
   listFeatured,
 } from "@/data";
+import { ANAHTAR, depo } from "@/ekosistem/depo";
 import { useAuth } from "@/lib/auth";
 import { useKonum } from "@/lib/konum";
 import { radius, space, typography, useColors } from "@/theme";
@@ -39,15 +40,29 @@ let firstPaintDone = false;
 export default function Home() {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
-  // İlçe ana sayfada seçilmez: müşterinin kayıtta / Hesabım'da seçtiği ilçe kullanılır.
-  const districtId = user?.districtId;
+  const { user, ilce } = useAuth();
+  // İlçe ana sayfada seçilmez: müşterinin kayıtta / Hesabım'da (giriş yoksa tanıtımda) seçtiği ilçe.
+  const districtId = ilce;
   const [categoryId, setCategoryId] = useState<string | undefined>();
   const [query, setQuery] = useState("");
   const [bugun, setBugun] = useState(false);
   const yakin = useKonum();
   const [ready, setReady] = useState(firstPaintDone);
   const searching = query.trim().length > 0;
+
+  // İlk açılışta (giriş yoksa ve tanıtım görülmediyse) kısa tanıtım.
+  useEffect(() => {
+    if (user) return;
+    let iptal = false;
+    depo.oku<boolean>(ANAHTAR.tanitim).then((goruldu) => {
+      if (!iptal && !goruldu) router.push("/tanitim");
+    });
+    return () => {
+      iptal = true;
+    };
+    // Yalnızca açılışta bir kez bakılır.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (ready) return;

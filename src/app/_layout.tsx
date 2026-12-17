@@ -80,6 +80,7 @@ export default function RootLayout() {
               headerShown: false,
             }}
           />
+          <Stack.Screen name="tanitim" options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }} />
           <Stack.Screen name="giris" options={{ title: 'Giriş yap' }} />
           <Stack.Screen name="hesabim" options={{ title: 'Hesabım' }} />
           <Stack.Screen

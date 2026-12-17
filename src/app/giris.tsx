@@ -27,14 +27,15 @@ type Tur = 'musteri' | 'isyeri';
  */
 export default function SignIn() {
   const c = useColors();
-  const { signIn } = useAuth();
+  const { signIn, ilce } = useAuth();
   const { basvurular, ekle } = useBasvurular();
   const { kazan } = useCuzdan();
   const params = useLocalSearchParams<{ mod?: string; tur?: string }>();
   const [mode, setMode] = useState<'giris' | 'kayit'>(params.mod === 'kayit' ? 'kayit' : 'giris');
   const [tur, setTur] = useState<Tur>(params.tur === 'isyeri' ? 'isyeri' : 'musteri');
   const [f, setF] = useState({ name: '', email: '', password: '', business: '', taxNo: '', phone: '', categoryId: '' });
-  const [districtId, setDistrictId] = useState<string | undefined>();
+  // Tanıtımda seçilen ilçe kayıtta hazır gelsin.
+  const [districtId, setDistrictId] = useState<string | undefined>(ilce);
   const [belge, setBelge] = useState<BelgeDosyasi | undefined>();
   const [kvkk, setKvkk] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
