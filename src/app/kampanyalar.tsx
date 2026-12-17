@@ -27,13 +27,13 @@ export default function Campaigns() {
 
   const header = (
     <View style={{ gap: space[4], paddingBottom: space[4] }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', height: 48, paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: 1, borderColor: c.line, backgroundColor: c.surfaceSunken, gap: space[2] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', height: 44, paddingHorizontal: space[3], borderRadius: radius.md, backgroundColor: c.surfaceSunken, gap: space[2] }}>
         <Icon ios="magnifyingglass" md="search" size={18} color={c.inkMuted} />
         <TextInput
           value={query}
           onChangeText={setQuery}
           placeholder="Kampanya veya işletme adı"
-          placeholderTextColor={c.inkDisabled}
+          placeholderTextColor={c.inkMuted}
           returnKeyType="search"
           autoCorrect={false}
           clearButtonMode="while-editing"
@@ -55,9 +55,9 @@ export default function Campaigns() {
           accessibilityLabel={activeCount ? `Filtrele, ${activeCount} filtre açık` : 'Filtrele'}
           haptic="light"
           onPress={openFilter}
-          style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], height: 40, paddingHorizontal: space[4], borderRadius: radius.pill, backgroundColor: activeCount ? c.brand : c.surfaceRaised, borderWidth: 1, borderColor: activeCount ? c.brand : c.line }}>
-          <Icon ios="line.3.horizontal.decrease" md="tune" size={16} color={activeCount ? c.onBrand : c.ink} />
-          <Text variant="label" style={{ color: activeCount ? c.onBrand : c.ink }}>
+          style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], height: 36, paddingHorizontal: space[3], borderRadius: radius.sm, backgroundColor: activeCount ? c.ink : 'transparent', borderWidth: 1, borderColor: activeCount ? c.ink : c.line }}>
+          <Icon ios="line.3.horizontal.decrease" md="tune" size={16} color={activeCount ? c.surface : c.ink} />
+          <Text variant="label" style={{ color: activeCount ? c.surface : c.ink }}>
             Filtrele
           </Text>
           {activeCount ? (
@@ -83,7 +83,7 @@ export default function Campaigns() {
         contentContainerStyle={{ padding: space[4], paddingBottom: space[10] }}
         style={{ width: '100%', maxWidth: MAX_WIDTH, alignSelf: 'center' }}
         ListHeaderComponent={header}
-        ItemSeparatorComponent={() => <View style={{ height: space[3] }} />}
+        ItemSeparatorComponent={() => <View style={{ height: space[4] }} />}
         ListEmptyComponent={
           <EmptyState
             icon={{ ios: 'tag', md: 'sell' }}

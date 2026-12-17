@@ -238,7 +238,7 @@ export default function Home() {
                 description={`“${query.trim()}” için yayında kampanya yok. Başka bir kelime dene.`}
               />
             ) : (
-              <View style={{ gap: space[3] }}>
+              <View style={{ gap: space[4] }}>
                 {matchingCampaigns.map((k, i) => (
                   <Appear key={k.id} index={i}>
                     <CampaignCard campaign={k} featured={k.featured} mesafe={mesafeOf(k.business)} />
@@ -326,7 +326,7 @@ export default function Home() {
                 description="Bu seçimde şu an yayında kampanya yok. Yakında yenileri eklenecek."
               />
             ) : (
-              <View style={{ gap: space[3] }}>
+              <View style={{ gap: space[4] }}>
                 {latest.map((k, i) => (
                   <Appear key={k.id} index={i}>
                     <CampaignCard campaign={k} mesafe={mesafeOf(k.business)} />
