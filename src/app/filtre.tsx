@@ -7,6 +7,7 @@ import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
 import { Text } from '@/components/text';
 import { categories, districts } from '@/data';
+import { useBolgeAcik } from '@/ekosistem/ayarlar-context';
 import { haptics } from '@/lib/haptics';
 import { sortOptions } from '@/lib/sort';
 import { space, useColors } from '@/theme';
@@ -15,6 +16,7 @@ import { space, useColors } from '@/theme';
 export default function FilterSheet() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const acik = useBolgeAcik();
   const p = useLocalSearchParams<{ ilce?: string; kategori?: string; sirala?: string }>();
   const [ilce, setIlce] = useState(p.ilce);
   const [kategori, setKategori] = useState(p.kategori);
@@ -41,7 +43,7 @@ export default function FilterSheet() {
         <Group title="İlçe">
           <Chip label="Tüm ilçeler" selected={!ilce} onPress={() => setIlce(undefined)} />
           {districts.map((d) => (
-            <Chip key={d.id} label={d.name} selected={ilce === d.slug} onPress={() => setIlce(d.slug)} />
+            <Chip key={d.id} label={acik(d.id) ? d.name : `${d.name} · yakında`} selected={ilce === d.slug} onPress={() => setIlce(d.slug)} />
           ))}
         </Group>
         <Group title="Kategori">

@@ -10,6 +10,7 @@ import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { getCategory, getDistrictBySlug, listCampaigns } from '@/data';
+import { useBolgeAcik } from '@/ekosistem/ayarlar-context';
 import { sortCampaigns, sortOptions } from '@/lib/sort';
 import { MAX_WIDTH, radius, space, typography, useColors } from '@/theme';
 
@@ -17,8 +18,9 @@ export default function Campaigns() {
   const c = useColors();
   const { ilce, kategori, sirala } = useLocalSearchParams<{ ilce?: string; kategori?: string; sirala?: string }>();
   const [query, setQuery] = useState('');
+  const acik = useBolgeAcik();
   const district = ilce ? getDistrictBySlug(ilce) : undefined;
-  const items = sortCampaigns(listCampaigns({ districtId: district?.id, categoryId: kategori, query }), sirala);
+  const items = sortCampaigns(listCampaigns({ districtId: district?.id, categoryId: kategori, query, acik }), sirala);
   const activeCount = (district ? 1 : 0) + (kategori ? 1 : 0) + (sirala && sirala !== 'bitis' ? 1 : 0);
   const sortName = sortOptions.find((s) => s.id === (sirala ?? 'bitis'))?.name ?? '';
   const summary = [district?.name ?? 'Tüm ilçeler', kategori ? getCategory(kategori)?.name : null].filter(Boolean).join(' · ');

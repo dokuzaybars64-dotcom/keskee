@@ -5,6 +5,7 @@ import { Badge } from '@/components/badge';
 import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
 import { BolgeMiktarlari } from '@/components/yonetici/bolge-miktarlari';
+import { YayinDugmesi, YayinRozeti } from '@/components/yonetici/bolge-yayin';
 import { Kisayol } from '@/components/yonetici/ekosistem-menusu';
 import { getIl } from '@/data/turkiye';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
@@ -28,6 +29,10 @@ export default function IlceEkrani() {
   return (
     <Screen>
       <Stack.Screen options={{ title: `${ilce.ad}, ${il.ad}` }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <YayinRozeti ilId={il.id} ilceId={ilce.id} />
+        <YayinDugmesi ilId={il.id} ilceId={ilce.id} ad={ilce.ad} />
+      </View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
         <Badge label={isletmeler.length ? `${isletmeler.length} işletme` : 'Henüz işletme yok'} tone={isletmeler.length ? 'success' : 'neutral'} />
         {uyeler.length ? <Badge label={`${uyeler.length} üye iş yeri`} tone="brand" /> : null}

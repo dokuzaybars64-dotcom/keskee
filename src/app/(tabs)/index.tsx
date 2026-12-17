@@ -24,6 +24,7 @@ import {
   listCampaigns,
   listFeatured,
 } from "@/data";
+import { useBolgeAcik } from "@/ekosistem/ayarlar-context";
 import { ANAHTAR, depo } from "@/ekosistem/depo";
 import { useAuth } from "@/lib/auth";
 import { useKonum } from "@/lib/konum";
@@ -74,7 +75,9 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [ready]);
 
-  const filter = { districtId, categoryId, query, bugun };
+  const acik = useBolgeAcik();
+  const yakinda = !!districtId && !acik(districtId);
+  const filter = { districtId, categoryId, query, bugun, acik };
   // Yakınımda açıkken konumu bilinen mekanlar yakından uzağa, konumu olmayanlar sonda.
   const uzaklik = (b: { konum?: { lat: number; lng: number } }) =>
     yakin.konum && b.konum ? mesafeMetre(yakin.konum, b.konum) : undefined;
@@ -264,9 +267,11 @@ export default function Home() {
           ) : venues.length === 0 ? (
             <EmptyState
               icon={{ ios: searching ? "magnifyingglass" : "storefront", md: searching ? "search_off" : "storefront" }}
-              title={searching ? "Mekan bulunamadı" : bugun ? "Bugün geçerli kampanya yok" : "Henüz üye iş yeri yok"}
+              title={yakinda ? `${place} yakında` : searching ? "Mekan bulunamadı" : bugun ? "Bugün geçerli kampanya yok" : "Henüz üye iş yeri yok"}
               description={
-                searching
+                yakinda
+                  ? "keskee bu ilçede henüz yayında değil. Hesabım’dan başka bir ilçe seçebilirsin."
+                  : searching
                   ? `“${query.trim()}” için mekan bulunamadı.`
                   : bugun
                     ? "Bu seçimde bugün kullanılabilen kampanya yok. Yarın yine bak ya da tüm günleri göster."

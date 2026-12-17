@@ -9,11 +9,13 @@ import { LocationPicker } from '@/components/location-picker';
 import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
 import { campaignsOfBusiness, getBusiness } from '@/data';
+import { useBolgeAcik } from '@/ekosistem/ayarlar-context';
 import { homeOf, useAuth } from '@/lib/auth';
 import { space } from '@/theme';
 
 export default function Account() {
   const { user, favorites, signOut, setDistrict } = useAuth();
+  const acik = useBolgeAcik();
   if (!user) return <Redirect href="/giris" />;
   if (user.role !== 'musteri') return <Redirect href={homeOf(user.role)} />;
 
@@ -43,7 +45,7 @@ export default function Account() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
             {favs.map((b) => (
               <View key={b.id} style={{ flexBasis: '45%', flexGrow: 1, maxWidth: '49%' }}>
-                <VenueCard business={b} liveCount={campaignsOfBusiness(b.id).length} />
+                <VenueCard business={b} liveCount={acik(b.districtId) ? campaignsOfBusiness(b.id).length : 0} />
               </View>
             ))}
           </View>

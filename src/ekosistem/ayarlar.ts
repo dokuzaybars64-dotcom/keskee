@@ -178,6 +178,8 @@ export type Ayarlar = {
   magaza: MagazaUrunu[];
   /** İl ("amasya") ya da ilçe ("amasya-merzifon") kimliğine göre bölgesel kazanım miktarları. */
   bolgeler: Record<string, BolgeAyari>;
+  /** İl ya da ilçe kimliğine göre yöneticinin yayın kararı; kaydı olmayan bölge varsayılanı kullanır (bkz. bolgeYayinda). */
+  yayin: Record<string, boolean>;
   /** Ortak karşılanan ödüllerde varsayılan keskee payı (yüzde); işyeri payı = 100 - bu. */
   varsayilanKeskeeYuzde: number;
   kurucu: { kontenjan: number; ucretsizProAy: number };
@@ -263,6 +265,7 @@ export const varsayilanAyarlar: Ayarlar = {
   keepara: { instagramHesabi: '@keskee', paylasimLinki: '' },
   magaza: varsayilanMagaza,
   bolgeler: {},
+  yayin: {},
   varsayilanKeskeeYuzde: 50,
   kurucu: { kontenjan: 50, ucretsizProAy: 1 },
   cark: { ucretsizGunluk: 1, plusGunluk: 2, coinleEkHak: true, ekHakBedeli: 50, oduller: varsayilanOduller },
@@ -285,6 +288,7 @@ export function birlestir(kayitli: Partial<Ayarlar> | null | undefined): Ayarlar
     keepara: { ...v.keepara, ...kayitli.keepara },
     magaza: kayitli.magaza ?? v.magaza,
     bolgeler: kayitli.bolgeler ?? {},
+    yayin: kayitli.yayin ?? {},
     varsayilanKeskeeYuzde: kayitli.varsayilanKeskeeYuzde ?? v.varsayilanKeskeeYuzde,
     kurucu: { ...v.kurucu, ...kayitli.kurucu },
     cark: { ...v.cark, ...kayitli.cark, oduller: kayitli.cark?.oduller ?? v.cark.oduller },
@@ -392,6 +396,17 @@ export const cekilisGorunur = (a: Ayarlar, c: Cekilis) => a.cekilis.acik && izin
 
 /** Bilet satışı açık mı. */
 export const biletSatisiAcik = (c: Cekilis, simdi = new Date()) => c.durum === 'yayinda' && gunAnahtari(simdi) <= c.satisBitis;
+
+/* ---------- Bölge yayını ---------- */
+
+/**
+ * Bölge müşterilere açık mı. Varsayılan: yalnızca Amasya yayında, ilçeler ilini izler. İl kapalıysa
+ * bütün ilçeleri kapalıdır; il yeniden açılınca ilçelerin kendi kararı korunur.
+ */
+export function bolgeYayinda(a: Pick<Ayarlar, 'yayin'>, ilId: string, ilceId?: string) {
+  const il = a.yayin[ilId] ?? ilId === 'amasya';
+  return il && (!ilceId || (a.yayin[ilceId] ?? true));
+}
 
 /* ---------- Bölgesel kazanım ---------- */
 

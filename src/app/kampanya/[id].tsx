@@ -14,7 +14,7 @@ import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { anYazi, campaignsForStaticParams, formatDate, gecerlilikYazi, getCampaign, getCategory, getDistrict, gunlerYazi, isLive, type CampaignWithBusiness } from '@/data';
 import { bolgeKazanimi, coinYaz } from '@/ekosistem/ayarlar';
-import { useAyarlar } from '@/ekosistem/ayarlar-context';
+import { useAyarlar, useBolgeAcik } from '@/ekosistem/ayarlar-context';
 import { bolgeOf } from '@/ekosistem/cuzdan';
 import { useMekanGorseli } from '@/ekosistem/fotograflar';
 import { shareCampaign } from '@/lib/venue-actions';
@@ -28,13 +28,15 @@ export function generateStaticParams() {
 export default function KampanyaSayfasi() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const k = getCampaign(id);
-  if (!k || k.business.status !== 'onayli') {
+  const acik = useBolgeAcik();
+  const yakinda = !!k && !acik(k.business.districtId);
+  if (!k || k.business.status !== 'onayli' || yakinda) {
     return (
       <>
         <Stack.Screen options={{ headerTransparent: false, title: '' }} />
         <Screen>
-          <Text variant="title2">Kampanya bulunamadı</Text>
-          <Text color="inkMuted">Kaldırılmış ya da bağlantı hatalı olabilir.</Text>
+          <Text variant="title2">{yakinda ? 'Bu bölgede yakında' : 'Kampanya bulunamadı'}</Text>
+          <Text color="inkMuted">{yakinda ? 'keskee bu ilçede şu an yayında değil.' : 'Kaldırılmış ya da bağlantı hatalı olabilir.'}</Text>
           <Button title="Ana sayfaya dön" onPress={() => router.replace('/' as Href)} />
         </Screen>
       </>

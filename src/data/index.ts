@@ -20,7 +20,7 @@ export const getDistrict = (id: string) => districts.find((d) => d.id === id);
 export const getDistrictBySlug = (slug: string) => districts.find((d) => d.slug === slug);
 export const getCategory = (id: string) => categories.find((c) => c.id === id);
 
-export type Filter = { districtId?: string; categoryId?: string; query?: string; /** Yalnızca bugün kullanılabilenler. */ bugun?: boolean };
+export type Filter = { districtId?: string; categoryId?: string; query?: string; /** Yalnızca bugün kullanılabilenler. */ bugun?: boolean; /** Müşteri ekranları için: ilçe yayında mı (useBolgeAcik). Verilmezse süzülmez. */ acik?: (districtId: string) => boolean };
 
 const dk = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
@@ -111,6 +111,7 @@ const businessHas = (b: Business, q: string) =>
 
 const matches = (b: Business, f: Filter) =>
   b.status === 'onayli' &&
+  (!f.acik || f.acik(b.districtId)) &&
   (!f.districtId || b.districtId === f.districtId) &&
   (!f.categoryId || b.categoryId === f.categoryId);
 

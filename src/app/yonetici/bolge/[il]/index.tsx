@@ -9,6 +9,7 @@ import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { BolgeMiktarlari } from '@/components/yonetici/bolge-miktarlari';
+import { YayinDugmesi, YayinRozeti } from '@/components/yonetici/bolge-yayin';
 import { getIl, ilceAra, type Ilce } from '@/data/turkiye';
 import { ozelMiktarSayisi } from '@/ekosistem/ayarlar';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
@@ -37,7 +38,11 @@ export default function IlEkrani() {
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
         <Badge label={`Plaka ${String(il.plaka).padStart(2, '0')}`} tone="neutral" />
         <Badge label={`${il.ilceler.length} ilçe`} tone="neutral" />
-        <Badge label={isletme ? `${isletme} işletme · yayında` : 'Henüz işletme yok'} tone={isletme ? 'success' : 'neutral'} />
+        <Badge label={isletme ? `${isletme} işletme` : 'Henüz işletme yok'} tone="neutral" />
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+        <YayinRozeti ilId={il.id} />
+        <YayinDugmesi ilId={il.id} ad={il.ad} />
       </View>
 
       <Section title={`${a.coin.ad} miktarları`} overline="TÜM İL İÇİN">
@@ -75,12 +80,13 @@ function IlceSatiri({ ilce }: { ilce: Ilce }) {
   const isletme = bolgeIsletmeleri(ilce.ilId, ilce.id).length;
   const ozel = ozelMiktarSayisi(a, ilce.id);
   return (
+    <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.lg, paddingHorizontal: space[4], paddingVertical: space[3], gap: space[2], backgroundColor: c.surfaceRaised }}>
     <PressableScale
       haptic="light"
       accessibilityRole="button"
       accessibilityLabel={ilce.ad}
       onPress={() => router.push(`/yonetici/bolge/${ilce.ilId}/${ilce.slug}` as Href)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderColor: c.line, borderRadius: radius.lg, paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: c.surfaceRaised }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="label">{ilce.ad}</Text>
         {isletme ? (
@@ -92,5 +98,10 @@ function IlceSatiri({ ilce }: { ilce: Ilce }) {
       {ozel ? <Badge label={`${ozel} özel`} tone="gold" /> : null}
       <Icon ios="chevron.right" md="chevron_right" size={16} color={c.inkMuted} />
     </PressableScale>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      <YayinRozeti ilId={ilce.ilId} ilceId={ilce.id} />
+      <YayinDugmesi ilId={ilce.ilId} ilceId={ilce.id} ad={ilce.ad} />
+    </View>
+    </View>
   );
 }

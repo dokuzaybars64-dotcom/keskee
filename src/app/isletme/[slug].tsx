@@ -16,6 +16,7 @@ import { PhotoBox } from '@/components/photo-box';
 import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
 import { businessesForStaticParams, campaignsOfBusiness, getBusiness, getCategory, getDistrict } from '@/data';
+import { useBolgeAcik } from '@/ekosistem/ayarlar-context';
 import { useMekanGalerisi, useMekanGorseli } from '@/ekosistem/fotograflar';
 import { useIsletmeRozeti } from '@/ekosistem/rozet';
 import { MekanGalerisi } from '@/components/mekan-galerisi';
@@ -55,7 +56,8 @@ function Detail({ slug }: { slug: string }) {
   const rozet = useIsletmeRozeti(b);
   const gorsel = useMekanGorseli(b);
   const galeri = useMekanGalerisi(b);
-  const live = campaignsOfBusiness(b.id);
+  const acik = useBolgeAcik();
+  const live = acik(b.districtId) ? campaignsOfBusiness(b.id) : [];
   const district = getDistrict(b.districtId)?.name;
 
   const width = Math.min(winW, MAX_WIDTH);

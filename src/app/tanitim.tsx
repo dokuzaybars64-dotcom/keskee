@@ -10,7 +10,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { Text } from '@/components/text';
 import { districts } from '@/data';
 import { bolgeKazanimi, coinYaz } from '@/ekosistem/ayarlar';
-import { useAyarlar } from '@/ekosistem/ayarlar-context';
+import { useAyarlar, useBolgeAcik } from '@/ekosistem/ayarlar-context';
 import { bolgeOf } from '@/ekosistem/cuzdan';
 import { ANAHTAR, depo } from '@/ekosistem/depo';
 import { useAuth } from '@/lib/auth';
@@ -28,6 +28,7 @@ export default function Tanitim() {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { ilce, setDistrict } = useAuth();
+  const acik = useBolgeAcik();
   const { ac } = useBildirim();
   const { ayarlar } = useAyarlar();
   const adimlar: Adim[] = Platform.OS === 'web' ? ['ilce', 'keepara'] : ['ilce', 'bildirim', 'keepara'];
@@ -77,7 +78,7 @@ export default function Tanitim() {
               </Text>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] }}>
                 {districts.map((d) => (
-                  <Chip key={d.id} label={d.name} selected={secili === d.id} onPress={() => setSecili(secili === d.id ? undefined : d.id)} />
+                  <Chip key={d.id} label={acik(d.id) ? d.name : `${d.name} · yakında`} selected={secili === d.id} onPress={() => setSecili(secili === d.id ? undefined : d.id)} />
                 ))}
               </View>
               <Text variant="caption" color="inkMuted">

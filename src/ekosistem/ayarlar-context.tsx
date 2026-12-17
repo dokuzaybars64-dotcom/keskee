@@ -4,8 +4,9 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
-import { getBusiness } from '@/data';
-import { birlestir, varsayilanAyarlar, varsayilanIsletmeAyari, type Ayarlar, type IsletmeAyari } from './ayarlar';
+import { getBusiness, getDistrict } from '@/data';
+import { uygulamaBolgesi } from '@/data/turkiye';
+import { birlestir, bolgeYayinda, varsayilanAyarlar, varsayilanIsletmeAyari, type Ayarlar, type IsletmeAyari } from './ayarlar';
 import { ANAHTAR, depo } from './depo';
 
 type Ctx = {
@@ -67,6 +68,18 @@ export function AyarlarProvider({ children }: { children: ReactNode }) {
   );
 
   return <AyarlarContext.Provider value={value}>{children}</AyarlarContext.Provider>;
+}
+
+/** Uygulamadaki ilçe kimliği (d1…d7) müşterilere açık bir bölgede mi. */
+export function useBolgeAcik() {
+  const { yayin } = useAyarlar().ayarlar;
+  return useCallback(
+    (districtId: string) => {
+      const b = uygulamaBolgesi(getDistrict(districtId)?.slug);
+      return !b.ilId || bolgeYayinda({ yayin }, b.ilId, b.ilceId);
+    },
+    [yayin],
+  );
 }
 
 export function useAyarlar() {

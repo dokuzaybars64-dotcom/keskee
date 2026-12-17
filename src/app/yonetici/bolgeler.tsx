@@ -9,6 +9,7 @@ import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { YayinDugmesi, YayinRozeti } from '@/components/yonetici/bolge-yayin';
 import { ilAra, iller, toplamIlce, type Il } from '@/data/turkiye';
 import { ozelMiktarSayisi } from '@/ekosistem/ayarlar';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
@@ -52,12 +53,13 @@ function IlSatiri({ il, ozel }: { il: Il; ozel: number }) {
   const c = useColors();
   const isletme = bolgeIsletmeleri(il.id).length;
   return (
+    <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.lg, paddingHorizontal: space[4], paddingVertical: space[3], gap: space[2], backgroundColor: c.surfaceRaised }}>
     <PressableScale
       haptic="light"
       accessibilityRole="button"
       accessibilityLabel={`${il.ad}, ${il.ilceler.length} ilçe`}
       onPress={() => router.push(`/yonetici/bolge/${il.id}` as Href)}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], borderWidth: 1, borderColor: c.line, borderRadius: radius.lg, paddingHorizontal: space[4], paddingVertical: space[3], backgroundColor: c.surfaceRaised }}>
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
       <Text variant="label" color="inkMuted" style={{ width: 24 }}>
         {String(il.plaka).padStart(2, '0')}
       </Text>
@@ -67,9 +69,13 @@ function IlSatiri({ il, ozel }: { il: Il; ozel: number }) {
           {il.ilceler.length} ilçe{isletme ? ` · ${isletme} işletme` : ''}
         </Text>
       </View>
-      {isletme ? <Badge label="Yayında" tone="success" /> : null}
       {ozel ? <Badge label={`${ozel} özel`} tone="gold" /> : null}
       <Icon ios="chevron.right" md="chevron_right" size={16} color={c.inkMuted} />
     </PressableScale>
+    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: 24 + space[3] }}>
+      <YayinRozeti ilId={il.id} />
+      <YayinDugmesi ilId={il.id} ad={il.ad} />
+    </View>
+    </View>
   );
 }

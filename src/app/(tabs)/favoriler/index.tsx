@@ -6,6 +6,7 @@ import { Appear } from '@/components/appear';
 import { VenueCard } from '@/components/cards';
 import { EmptyState } from '@/components/empty-state';
 import { campaignsOfBusiness, getBusiness } from '@/data';
+import { useBolgeAcik } from '@/ekosistem/ayarlar-context';
 import { useAuth } from '@/lib/auth';
 import { MAX_WIDTH, space, useColors } from '@/theme';
 
@@ -13,6 +14,7 @@ import { MAX_WIDTH, space, useColors } from '@/theme';
 export default function Favorites() {
   const c = useColors();
   const { user, favorites } = useAuth();
+  const acik = useBolgeAcik();
   const favs = user ? favorites.map((id) => getBusiness(id)).filter((b) => !!b) : [];
 
   return (
@@ -43,7 +45,7 @@ export default function Favorites() {
         }
         renderItem={({ item, index }) => (
           <Appear index={index} style={{ padding: space[3] / 2 }}>
-            <VenueCard business={item} liveCount={campaignsOfBusiness(item.id).length} />
+            <VenueCard business={item} liveCount={acik(item.districtId) ? campaignsOfBusiness(item.id).length : 0} />
           </Appear>
         )}
       />

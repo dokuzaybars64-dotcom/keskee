@@ -14,7 +14,7 @@ import { Text } from '@/components/text';
 import { CampaignCard } from '@/components/cards';
 import { formatDate, listCampaigns } from '@/data';
 import { coinYaz, plusYillikTasarruf, tl } from '@/ekosistem/ayarlar';
-import { useAyarlar } from '@/ekosistem/ayarlar-context';
+import { useAyarlar, useBolgeAcik } from '@/ekosistem/ayarlar-context';
 import { useBenimCuzdanim, useCuzdan } from '@/ekosistem/cuzdan';
 import { useAuth } from '@/lib/auth';
 import { haptics } from '@/lib/haptics';
@@ -30,11 +30,12 @@ export default function PlusEkrani() {
   const { plusBaslat, plusIptal } = useCuzdan();
   const { userId, cuzdan, plus } = useBenimCuzdanim();
   const [plan, setPlan] = useState<Plan>('yillik');
+  const acik = useBolgeAcik();
   if (!user) return <Redirect href="/giris" />;
   if (!userId) return <Redirect href="/" />;
 
   const carpan = String(a.kazanim.plusCarpan).replace('.', ',');
-  const plusKampanyalari = listCampaigns().filter((k) => k.plus);
+  const plusKampanyalari = listCampaigns({ acik }).filter((k) => k.plus);
   const ozelSayi = plusKampanyalari.filter((k) => k.plus === 'ozel').length;
   const erkenSayi = plusKampanyalari.length - ozelSayi;
   const ayricaliklar = [
