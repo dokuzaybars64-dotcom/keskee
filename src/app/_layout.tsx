@@ -15,6 +15,7 @@ import { useColorScheme } from 'react-native';
 import { LaunchOverlay } from '@/components/launch-overlay';
 import { AyarlarProvider } from '@/ekosistem/ayarlar-context';
 import { CuzdanProvider } from '@/ekosistem/cuzdan';
+import { KanitProvider } from '@/ekosistem/kanitlar';
 import { AuthProvider } from '@/lib/auth';
 import { BasvuruProvider } from '@/lib/basvurular';
 import { BildirimProvider } from '@/lib/bildirim';
@@ -51,6 +52,7 @@ export default function RootLayout() {
       <AyarlarProvider>
       <BasvuruProvider>
       <CuzdanProvider>
+      <KanitProvider>
       <BildirimProvider>
       <KampanyaTalepProvider>
       <ThemeProvider value={navTheme}>
@@ -105,6 +107,7 @@ export default function RootLayout() {
       </ThemeProvider>
       </KampanyaTalepProvider>
       </BildirimProvider>
+      </KanitProvider>
       </CuzdanProvider>
       </BasvuruProvider>
       </AyarlarProvider>

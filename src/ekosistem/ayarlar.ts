@@ -50,6 +50,28 @@ export type IsletmeAyari = {
   maviTikKapali: boolean;
 };
 
+/** Coin ile alınan mağaza ödülü (işyerinde kullanılan kupon). */
+export type MagazaUrunu = {
+  id: string;
+  ad: string;
+  businessId: string;
+  /** Fiyatı (coin). */
+  bedel: number;
+  /** Kalan adet; null = sınırsız. */
+  stok: number | null;
+  /** Alındıktan sonra kaç gün içinde kullanılmalı. */
+  gecerlilikGun: number;
+  aktif: boolean;
+};
+
+/** Bölgeye (il ya da ilçe) göre değiştirilebilen kazanım miktarları. */
+export type BolgeselKazanim = 'gunlukGiris' | 'kampanya' | 'yorum' | 'haritaFoto' | 'instagramHikaye' | 'davetEden' | 'davetEdilen' | 'yeniIlce';
+
+export type BolgeAyari = {
+  /** Yalnızca yazılan alanlar bu bölgede geçerli; yazılmayanlar üst bölgeden (il → Türkiye) gelir. */
+  kazanim: Partial<Record<BolgeselKazanim, number>>;
+};
+
 export type Ayarlar = {
   surum: 1;
   fiyat: {
@@ -69,10 +91,20 @@ export type Ayarlar = {
   };
   kazanim: {
     kayit: number;
+    /** Günlük giriş (uygulamayı açıp "Bugünkü ödülümü al"). */
+    gunlukGiris: number;
     kampanya: number;
     kampanyaGunluk: number;
     kampanyaAyniIsyeriGunluk: number;
+    /** Google Haritalar yorumu (işletme başına bir kez, ekran görüntüsü + yönetici onayı). */
     yorum: number;
+    /** Yoruma fotoğraf da eklendiyse ek ödül. */
+    haritaFoto: number;
+    /** Haftada en fazla kaç Google Haritalar gönderisi. */
+    haritaHaftalik: number;
+    /** Instagram hikayesinde uygulamayı paylaşma (ekran görüntüsü + yönetici onayı). */
+    instagramHikaye: number;
+    instagramHaftalik: number;
     davetEden: number;
     davetEdilen: number;
     davetAylik: number;
@@ -81,6 +113,17 @@ export type Ayarlar = {
     plusCarpan: number;
     plusAylikHediye: number;
   };
+  /** KeePara sekmesindeki paylaşım bilgileri. */
+  keepara: {
+    /** Hikayede etiketlenecek hesap (ör. @keskee). */
+    instagramHesabi: string;
+    /** Paylaşılan uygulama bağlantısı; boşsa yalnızca metin paylaşılır. */
+    paylasimLinki: string;
+  };
+  /** Coin ile alınan ödüller. */
+  magaza: MagazaUrunu[];
+  /** İl ("amasya") ya da ilçe ("amasya-merzifon") kimliğine göre bölgesel kazanım miktarları. */
+  bolgeler: Record<string, BolgeAyari>;
   /** Ortak karşılanan ödüllerde varsayılan keskee payı (yüzde); işyeri payı = 100 - bu. */
   varsayilanKeskeeYuzde: number;
   kurucu: { kontenjan: number; ucretsizProAy: number };
@@ -111,16 +154,27 @@ export const varsayilanOduller: CarkOdulu[] = [
   { id: 'tekrar-2', ad: 'Tekrar dene', tur: 'tekrar', deger: 0, sans: 18, stok: null, aktif: true },
 ];
 
+export const varsayilanMagaza: MagazaUrunu[] = [
+  { id: 'm-kahve', ad: 'Ücretsiz filtre kahve', businessId: 'b6', bedel: 150, stok: 30, gecerlilikGun: 14, aktif: true },
+  { id: 'm-tatli', ad: 'Ücretsiz elmalı tatlı', businessId: 'b3', bedel: 200, stok: 20, gecerlilikGun: 14, aktif: true },
+  { id: 'm-kahvalti', ad: '2 kişilik serpme kahvaltıda %50 indirim', businessId: 'b4', bedel: 600, stok: 5, gecerlilikGun: 30, aktif: true },
+];
+
 export const varsayilanAyarlar: Ayarlar = {
   surum: 1,
   fiyat: { plusAylik: 49.99, plusYillik: 399.99, plusDenemeGun: 7, proAylik: 299, proPlusAylik: 599, yillikIndirimYuzde: 20 },
-  coin: { ad: 'keskee coin', kisaAd: 'coin' },
+  coin: { ad: 'KeePara', kisaAd: 'KeePara' },
   kazanim: {
     kayit: 100,
+    gunlukGiris: 5,
     kampanya: 20,
     kampanyaGunluk: 3,
     kampanyaAyniIsyeriGunluk: 1,
-    yorum: 10,
+    yorum: 25,
+    haritaFoto: 15,
+    haritaHaftalik: 3,
+    instagramHikaye: 20,
+    instagramHaftalik: 1,
     davetEden: 50,
     davetEdilen: 50,
     davetAylik: 10,
@@ -129,6 +183,9 @@ export const varsayilanAyarlar: Ayarlar = {
     plusCarpan: 1.5,
     plusAylikHediye: 100,
   },
+  keepara: { instagramHesabi: '@keskee', paylasimLinki: '' },
+  magaza: varsayilanMagaza,
+  bolgeler: {},
   varsayilanKeskeeYuzde: 50,
   kurucu: { kontenjan: 50, ucretsizProAy: 1 },
   cark: { ucretsizGunluk: 1, plusGunluk: 2, coinleEkHak: true, ekHakBedeli: 50, oduller: varsayilanOduller },
@@ -144,6 +201,9 @@ export function birlestir(kayitli: Partial<Ayarlar> | null | undefined): Ayarlar
     fiyat: { ...v.fiyat, ...kayitli.fiyat },
     coin: { ...v.coin, ...kayitli.coin },
     kazanim: { ...v.kazanim, ...kayitli.kazanim },
+    keepara: { ...v.keepara, ...kayitli.keepara },
+    magaza: kayitli.magaza ?? v.magaza,
+    bolgeler: kayitli.bolgeler ?? {},
     varsayilanKeskeeYuzde: kayitli.varsayilanKeskeeYuzde ?? v.varsayilanKeskeeYuzde,
     kurucu: { ...v.kurucu, ...kayitli.kurucu },
     cark: { ...v.cark, ...kayitli.cark, oduller: kayitli.cark?.oduller ?? v.cark.oduller },
@@ -224,6 +284,37 @@ export function plusYillikTasarruf(a: Ayarlar) {
 
 /** "120 keskee coin" */
 export const coinYaz = (a: Ayarlar, n: number) => `${n.toLocaleString('tr-TR')} ${a.coin.ad}`;
+
+/* ---------- Bölgesel kazanım ---------- */
+
+export const bolgeselKazanimlar: { k: BolgeselKazanim; ad: string }[] = [
+  { k: 'gunlukGiris', ad: 'Günlük giriş' },
+  { k: 'kampanya', ad: 'Kampanya kullanımı' },
+  { k: 'yorum', ad: 'Google Haritalar yorumu' },
+  { k: 'haritaFoto', ad: 'Yoruma fotoğraf ekleme' },
+  { k: 'instagramHikaye', ad: 'Instagram hikayesi' },
+  { k: 'davetEden', ad: 'Davet eden' },
+  { k: 'davetEdilen', ad: 'Davet edilen' },
+  { k: 'yeniIlce', ad: 'Yeni ilçe keşfi' },
+];
+
+/**
+ * Bölgede geçerli kazanım miktarları: Türkiye geneli ← il ← ilçe (alttaki yazılmışsa üsttekini ezer).
+ * Bölge verilmezse Türkiye geneli.
+ */
+export function bolgeKazanimi(a: Ayarlar, ilId?: string, ilceId?: string): Ayarlar['kazanim'] {
+  return { ...a.kazanim, ...(ilId ? a.bolgeler[ilId]?.kazanim : undefined), ...(ilceId ? a.bolgeler[ilceId]?.kazanim : undefined) };
+}
+
+/** Bir miktarın nereden geldiği (yönetici ekranında "il ayarından" gibi göstermek için). */
+export function kazanimKaynagi(a: Ayarlar, k: BolgeselKazanim, ilId?: string, ilceId?: string): 'ilce' | 'il' | 'turkiye' {
+  if (ilceId && a.bolgeler[ilceId]?.kazanim[k] != null) return 'ilce';
+  if (ilId && a.bolgeler[ilId]?.kazanim[k] != null) return 'il';
+  return 'turkiye';
+}
+
+/** Bölgede özel (üstten farklı yazılmış) kaç miktar var. */
+export const ozelMiktarSayisi = (a: Ayarlar, bolgeId: string) => Object.keys(a.bolgeler[bolgeId]?.kazanim ?? {}).length;
 
 /* ---------- Çark ---------- */
 

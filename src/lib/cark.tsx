@@ -26,7 +26,8 @@ export function sonrakiHakMetni(simdi = new Date()) {
   return saat > 0 ? `${saat} saat ${dk % 60} dakika sonra` : `${dk} dakika sonra`;
 }
 
-const kodUret = () => {
+/** Kasada gösterilen tek kullanımlık ödül kodu. */
+export const kodUret = () => {
   const h = 'ABCDEFGHJKLMNPRSTUVYZ23456789';
   return 'KSK-' + Array.from({ length: 5 }, () => h[Math.floor(Math.random() * h.length)]).join('');
 };

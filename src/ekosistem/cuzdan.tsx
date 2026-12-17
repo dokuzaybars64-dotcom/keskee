@@ -7,12 +7,27 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { getBusiness, getDistrict } from '@/data';
+import { uygulamaBolgesi } from '@/data/turkiye';
 import { useAuth } from '@/lib/auth';
-import { ayAnahtari, ayEkle, gunAnahtari, gunEkle, gunlukHak, type Ayarlar } from './ayarlar';
+import { ayAnahtari, ayEkle, bolgeKazanimi, gunAnahtari, gunEkle, gunlukHak, type Ayarlar } from './ayarlar';
 import { useAyarlar } from './ayarlar-context';
 import { ANAHTAR, depo } from './depo';
 
-export type HareketTuru = 'kayit' | 'kampanya' | 'yorum' | 'davet' | 'seri' | 'ilce' | 'cark' | 'plus-hediye' | 'ek-hak';
+export type HareketTuru = 'kayit' | 'kampanya' | 'yorum' | 'davet' | 'seri' | 'ilce' | 'cark' | 'plus-hediye' | 'ek-hak' | 'giris' | 'instagram' | 'magaza';
+
+/** Kazanımın hesaplandığı bölge (il / ilçe kimliği, src/data/turkiye). */
+export type Bolge = { ilId?: string; ilceId?: string };
+
+/** Uygulamadaki ilçe kaydından (d1…) bölge. */
+export const bolgeOf = (districtId?: string): Bolge => uygulamaBolgesi(districtId ? getDistrict(districtId)?.slug : undefined);
+
+/** Kullanıcının davet kodu: hesap kimliğinden türetilir, her zaman aynıdır. */
+export function davetKodu(userId: string) {
+  let h = 5381;
+  for (let i = 0; i < userId.length; i++) h = ((h << 5) + h + userId.charCodeAt(i)) >>> 0;
+  return h.toString(36).toUpperCase().padStart(6, '0').slice(-6);
+}
 
 export type Hareket = { id: string; tarih: string; miktar: number; aciklama: string; tur: HareketTuru };
 
@@ -43,11 +58,15 @@ export type Cuzdan = {
   /** Kampanya kullanımı günlük sayaç. */
   kampanya: { gun: string; adet: number; isyerleri: string[] };
   davet: { ay: string; adet: number };
+  /** Başkasının davet kodunu kullandı mı (hesap başına bir kez). */
+  davetKoduKullanildi?: boolean;
+  /** Günlük giriş: son alınan gün ve art arda gün sayısı. */
+  giris: { son: string; seri: number };
   ilceler: string[];
   kuponlar: Kupon[];
 };
 
-export type Olay = 'kayit' | 'kampanya' | 'yorum' | 'davet' | 'seri' | 'ilce';
+export type Olay = 'kayit' | 'kampanya' | 'yorum' | 'davet' | 'seri' | 'ilce' | 'instagram';
 export type KazanimSonucu = { miktar: number } | { hata: string };
 
 const bosCuzdan = (): Cuzdan => ({
@@ -56,6 +75,7 @@ const bosCuzdan = (): Cuzdan => ({
   cark: { gun: '', kullanilan: 0, ekHak: 0 },
   kampanya: { gun: '', adet: 0, isyerleri: [] },
   davet: { ay: '', adet: 0 },
+  giris: { son: '', seri: 0 },
   ilceler: [],
   kuponlar: [],
 });
@@ -82,7 +102,8 @@ function hediyeVer(c: Cuzdan, a: Ayarlar): Cuzdan {
 const olayAciklamasi: Record<Olay, string> = {
   kayit: 'Kayıt hediyesi',
   kampanya: 'Kampanya kullanımı',
-  yorum: 'Yorum',
+  yorum: 'Google Haritalar yorumu',
+  instagram: 'Instagram hikayesi',
   davet: 'Arkadaş daveti',
   seri: 'Haftalık seri',
   ilce: 'Yeni ilçe keşfi',
@@ -93,7 +114,17 @@ type Ctx = {
   cuzdan: (userId?: string) => Cuzdan;
   plusAktif: (userId?: string) => boolean;
   /** Kurallara ve limitlere göre coin kazandırır. */
-  kazan: (userId: string, olay: Olay, opts?: { businessId?: string; districtId?: string; aciklama?: string }) => KazanimSonucu;
+  kazan: (
+    userId: string,
+    olay: Olay,
+    opts?: { businessId?: string; districtId?: string; aciklama?: string; bolge?: Bolge; foto?: boolean },
+  ) => KazanimSonucu;
+  /** Günlük giriş ödülü; 7 gün art arda girişte haftalık seri ödülü de eklenir. */
+  gunlukGirisAl: (userId: string, bolge?: Bolge) => { miktar: number; seri: number; bonus: number } | { hata: string };
+  /** Arkadaşın davet kodunu kullanır: ikinize de davet ödülü (bu telefonda giriş yapmış hesaplar arasında). */
+  davetKoduKullan: (userId: string, kod: string, bolge?: Bolge) => KazanimSonucu;
+  /** Coin harcar (mağaza); bakiye yetmezse hata. */
+  harca: (userId: string, miktar: number, aciklama: string, tur: HareketTuru) => KazanimSonucu;
   /** Çark ödülü gibi doğrudan coin ekler (çarpan uygulanmaz). */
   coinEkle: (userId: string, miktar: number, aciklama: string, tur: HareketTuru) => void;
   /** Bugünkü çark hakları. */
@@ -167,7 +198,10 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
   const kazan = useCallback<Ctx['kazan']>(
     (id, olay, opts = {}) => {
       const a = ayarRef.current;
-      const k = a.kazanim;
+      // Bölge: açıkça verilen ya da işletmenin / ilçenin bölgesi; yoksa Türkiye geneli.
+      const ilce = opts.districtId ?? (opts.businessId ? getBusiness(opts.businessId)?.districtId : undefined);
+      const b = opts.bolge ?? bolgeOf(ilce);
+      const k = bolgeKazanimi(a, b.ilId, b.ilceId);
       const c = al(id);
       const bugun = gunAnahtari();
       let taban = 0;
@@ -195,14 +229,66 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
         if (!opts.districtId || c.ilceler.includes(opts.districtId)) return { hata: 'Bu ilçe daha önce keşfedildi.' };
         taban = k.yeniIlce;
         sonra = (x) => ({ ...x, ilceler: [...x.ilceler, opts.districtId!] });
+      } else if (olay === 'yorum') {
+        // Google Haritalar yorumu; limitler gönderim sırasında (kanitlar) uygulanır.
+        taban = k.yorum + (opts.foto ? k.haritaFoto : 0);
+      } else if (olay === 'instagram') {
+        taban = k.instagramHikaye;
       } else {
-        taban = olay === 'yorum' ? k.yorum : k.haftalikSeri;
+        taban = k.haftalikSeri;
       }
 
       const miktar = Math.round(taban * (plusAktifMi(c) ? k.plusCarpan : 1));
       if (miktar <= 0) return { hata: 'Bu işlem için coin kazanımı kapalı.' };
       yaz(id, (x) => sonra(ekle(x, hareket(miktar, opts.aciklama ?? olayAciklamasi[olay], olay))));
       return { miktar };
+    },
+    [al, yaz],
+  );
+
+  const gunlukGirisAl = useCallback<Ctx['gunlukGirisAl']>(
+    (id, bolge = {}) => {
+      const a = ayarRef.current;
+      const k = bolgeKazanimi(a, bolge.ilId, bolge.ilceId);
+      const c = al(id);
+      const bugun = gunAnahtari();
+      if (c.giris.son === bugun) return { hata: 'Bugünkü ödülünü aldın. Yarın yine gel.' };
+      const seri = c.giris.son === gunAnahtari(gunEkle(-1)) ? c.giris.seri + 1 : 1;
+      const carpan = plusAktifMi(c) ? k.plusCarpan : 1;
+      const miktar = Math.round(k.gunlukGiris * carpan);
+      const bonus = seri % 7 === 0 ? Math.round(k.haftalikSeri * carpan) : 0;
+      if (miktar <= 0 && bonus <= 0) return { hata: 'Günlük giriş ödülü şu an kapalı.' };
+      yaz(id, (x) => {
+        let y: Cuzdan = { ...x, giris: { son: bugun, seri } };
+        if (miktar > 0) y = ekle(y, hareket(miktar, `Günlük giriş (${seri}. gün)`, 'giris'));
+        if (bonus > 0) y = ekle(y, hareket(bonus, '7 gün art arda giriş', 'seri'));
+        return y;
+      });
+      return { miktar, seri, bonus };
+    },
+    [al, yaz],
+  );
+
+  const davetKoduKullan = useCallback<Ctx['davetKoduKullan']>(
+    (id, kod, bolge = {}) => {
+      const k = bolgeKazanimi(ayarRef.current, bolge.ilId, bolge.ilceId);
+      const c = al(id);
+      const temiz = kod.trim().toUpperCase();
+      if (c.davetKoduKullanildi) return { hata: 'Davet kodu hesap başına bir kez kullanılabilir.' };
+      if (temiz === davetKodu(id)) return { hata: 'Kendi davet kodunu kullanamazsın.' };
+      const davetEden = Object.keys(anlik.current).find((x) => x !== id && davetKodu(x) === temiz);
+      if (!davetEden) return { hata: 'Bu kod bulunamadı. Kodu doğru yazdığından emin ol.' };
+      const e = al(davetEden);
+      const ay = ayAnahtari();
+      const sayac = e.davet.ay === ay ? e.davet : { ay, adet: 0 };
+      const edilen = Math.round(k.davetEdilen * (plusAktifMi(c) ? k.plusCarpan : 1));
+      yaz(id, (x) => ({ ...(edilen > 0 ? ekle(x, hareket(edilen, 'Davet koduyla katıldın', 'davet')) : x), davetKoduKullanildi: true }));
+      // Davet edenin aylık sınırı dolduysa yalnızca yeni kullanıcı kazanır.
+      if (sayac.adet < k.davetAylik) {
+        const eden = Math.round(k.davetEden * (plusAktifMi(e) ? k.plusCarpan : 1));
+        if (eden > 0) yaz(davetEden, (x) => ({ ...ekle(x, hareket(eden, 'Arkadaş daveti', 'davet')), davet: { ay, adet: sayac.adet + 1 } }));
+      }
+      return { miktar: edilen };
     },
     [al, yaz],
   );
@@ -227,6 +313,15 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
       cuzdan: (id) => (id ? (cuzdanlar[id] ?? bosCuzdan()) : bosCuzdan()),
       plusAktif: (id) => !!id && plusAktifMi(cuzdanlar[id] ?? bosCuzdan()),
       kazan,
+      gunlukGirisAl,
+      davetKoduKullan,
+      harca: (id, miktar, aciklama, tur) => {
+        const c = al(id);
+        if (miktar <= 0) return { hata: 'Geçersiz tutar.' };
+        if (c.bakiye < miktar) return { hata: `Yeterli ${ayarRef.current.coin.ad} yok (${miktar - c.bakiye} eksik).` };
+        yaz(id, (x) => ekle(x, hareket(-miktar, aciklama, tur)));
+        return { miktar };
+      },
       coinEkle: (id, miktar, aciklama, tur) => yaz(id, (c) => ekle(c, hareket(miktar, aciklama, tur))),
       carkHakki,
       carkHakKullan: (id) => {
@@ -273,7 +368,7 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
         yaz(id, (c) => ({ ...c, kuponlar: c.kuponlar.map((k) => (k.id === kuponId ? { ...k, kullanildi: new Date().toISOString() } : k)) })),
       hakkiYenile: (id) => yaz(id, (c) => ({ ...c, cark: { gun: '', kullanilan: 0, ekHak: c.cark.ekHak } })),
     }),
-    [hazir, cuzdanlar, kazan, carkHakki, al, yaz],
+    [hazir, cuzdanlar, kazan, gunlukGirisAl, davetKoduKullan, carkHakki, al, yaz],
   );
 
   return <CuzdanContext.Provider value={value}>{children}</CuzdanContext.Provider>;
