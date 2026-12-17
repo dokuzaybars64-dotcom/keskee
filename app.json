@@ -27,6 +27,14 @@
     "plugins": [
       "expo-router",
       [
+        "expo-camera",
+        {
+          "cameraPermission": "Kampanyayı kullanırken kasadaki keskee QR kodunu okutmak için kamerayı açıyoruz. Fotoğraf çekilmez, kaydedilmez.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
+      ],
+      [
         "expo-location",
         {
           "locationWhenInUsePermission": "Yakınındaki kampanyaları mesafeye göre sıralamak için konumunu yalnızca uygulama açıkken kullanıyoruz."

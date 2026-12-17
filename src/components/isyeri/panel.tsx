@@ -55,6 +55,9 @@ export function BusinessPanel() {
         icon={{ ios: 'plus', md: 'add' }}
         onPress={() => router.push('/isyeri/kampanya-yeni')}
       />
+      {durum === 'onayli' ? (
+        <Button title="Kasa QR kodu" variant="outline" icon={{ ios: 'qrcode', md: 'qr_code_2' }} onPress={() => router.push('/isyeri/qr' as Href)} />
+      ) : null}
 
       <Section title="Son kampanyalar">
         {all.length === 0 ? (

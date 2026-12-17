@@ -98,6 +98,8 @@ export default function RootLayout() {
           <Stack.Screen name="plus" options={{ title: 'keskee Plus' }} />
           <Stack.Screen name="isyeri/kampanya-yeni" options={{ title: 'Yeni kampanya' }} />
           <Stack.Screen name="isyeri/paketler" options={{ title: 'Paketler' }} />
+          <Stack.Screen name="isyeri/qr" options={{ title: 'Kasa QR kodu' }} />
+          <Stack.Screen name="kasa/[id]" options={{ headerShown: false }} />
           <Stack.Screen name="yonetici/index" options={{ title: 'Yönetim', headerBackVisible: false }} />
           <Stack.Screen name="yonetici/basvurular" options={{ title: 'Başvurular' }} />
           <Stack.Screen name="yonetici/kampanyalar" options={{ title: 'Kampanya onayları' }} />

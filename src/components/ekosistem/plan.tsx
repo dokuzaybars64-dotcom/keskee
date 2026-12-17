@@ -33,7 +33,13 @@ export function OzellikSatiri({ metin, var: varMi = true }: { metin: string; var
 }
 
 /** Listeye gömülü gezinme satırı (simge, başlık, alt yazı, ok). */
-export function GezinmeSatiri({ baslik, alt, href, altin }: { baslik: string; alt: string; href: string; altin?: boolean }) {
+const SIMGE = {
+  izgara: { ios: 'square.grid.2x2', md: 'dashboard' },
+  qr: { ios: 'qrcode', md: 'qr_code_2' },
+  foto: { ios: 'photo.on.rectangle', md: 'photo_library' },
+} as const;
+
+export function GezinmeSatiri({ baslik, alt, href, altin, simge = 'izgara' }: { baslik: string; alt: string; href: string; altin?: boolean; simge?: keyof typeof SIMGE }) {
   const c = useColors();
   return (
     <PressableScale
@@ -50,7 +56,7 @@ export function GezinmeSatiri({ baslik, alt, href, altin }: { baslik: string; al
         borderRadius: radius.lg,
         padding: space[4],
       }}>
-      <Icon ios={altin ? 'crown.fill' : 'square.grid.2x2'} md={altin ? 'workspace_premium' : 'dashboard'} color={altin ? c.goldText : c.brand} />
+      <Icon ios={altin ? 'crown.fill' : SIMGE[simge].ios} md={altin ? 'workspace_premium' : SIMGE[simge].md} color={altin ? c.goldText : c.brand} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text variant="title3">{baslik}</Text>
         <Text variant="caption" color="inkMuted">

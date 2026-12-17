@@ -1,35 +1,43 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Modal, View } from 'react-native';
+import { Modal, Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
+import { TextField } from '@/components/text-field';
 import type { Business, Campaign } from '@/data';
 import { coinYaz } from '@/ekosistem/ayarlar';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
 import { useCuzdan } from '@/ekosistem/cuzdan';
 import { useAuth } from '@/lib/auth';
 import { haptics } from '@/lib/haptics';
-import { radius, space, useColors } from '@/theme';
+import { kasaKoduDogru } from '@/lib/kasa-qr';
+import { space, useColors } from '@/theme';
+import { QrOkuyucu } from './qr-okuyucu';
 
 const tekKullanimlikKod = () => String(Math.floor(100000 + Math.random() * 900000));
 
-type Adim = 'qr' | 'kod' | 'sonuc';
+type Adim = 'tara' | 'elle' | 'kod' | 'sonuc';
 
 /**
- * Kampanya kullanımı (ÖNİZLEME). Doğrulama modu işletme ayarından gelir: yalnızca işyerinin QR kodu
- * ya da QR + müşterinin tek kullanımlık kodu. Kamera ile okutma ve kasiyer onayı sunucu bağlanınca
- * gerçek olacak; şimdilik adımlar elle geçilir. Kullanım coin kazandırır (günlük limitlerle).
+ * Kampanya kullanımı. Müşteri kasadaki keskee QR'ını kamerayla okutur (okumazsa QR'ın altındaki
+ * kasa kodunu yazar). Doğrulama modu işletme ayarından gelir: yalnızca QR ya da QR + müşterinin
+ * tek kullanımlık kodu. Kasiyer onayı sunucu bağlanınca gerçek olacak. Kullanım coin kazandırır
+ * (günlük limitlerle).
  */
 export function KampanyaKullan({ business, campaign, buyuk }: { business: Business; campaign: Campaign; /** Kampanya sayfasındaki tam genişlik ana buton. */ buyuk?: boolean }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { ayarlar, isletmeAyari } = useAyarlar();
   const { kazan } = useCuzdan();
   const [acik, setAcik] = useState(false);
-  const [adim, setAdim] = useState<Adim>('qr');
+  const [adim, setAdim] = useState<Adim>('tara');
   const [kod, setKod] = useState('');
+  const [kasaKodu, setKasaKodu] = useState('');
+  const [kasaHata, setKasaHata] = useState<string | undefined>();
   const [sonuc, setSonuc] = useState<{ miktar?: number; hata?: string }>({});
   const mod = isletmeAyari(business.id).dogrulama;
 
@@ -38,8 +46,10 @@ export function KampanyaKullan({ business, campaign, buyuk }: { business: Busine
 
   const ac = () => {
     if (!user) return router.push('/giris');
-    setAdim('qr');
+    setAdim(Platform.OS === 'web' ? 'elle' : 'tara');
     setSonuc({});
+    setKasaKodu('');
+    setKasaHata(undefined);
     setAcik(true);
   };
 
@@ -51,6 +61,25 @@ export function KampanyaKullan({ business, campaign, buyuk }: { business: Busine
     haptics.success();
   };
 
+  /** Kasa doğrulandı: moda göre tek kullanımlık koda ya da sonuca geç. */
+  const kasaTamam = () => {
+    if (mod === 'qr-kod') {
+      setKod(tekKullanimlikKod());
+      setAdim('kod');
+    } else tamamla();
+  };
+
+  const elleOnayla = () => {
+    if (!kasaKoduDogru(business.id, kasaKodu)) {
+      haptics.medium();
+      return setKasaHata('Kod tutmadı. QR’ın hemen altındaki 6 haneyi yaz.');
+    }
+    haptics.success();
+    kasaTamam();
+  };
+
+  const kapat = () => setAcik(false);
+
   return (
     <>
       {buyuk ? (
@@ -58,76 +87,78 @@ export function KampanyaKullan({ business, campaign, buyuk }: { business: Busine
       ) : (
         <Button title={user ? 'Kampanyayı kullan' : 'Kullanmak için giriş yap'} variant="secondary" size="sm" style={{ alignSelf: 'flex-start', marginTop: space[1] }} onPress={ac} />
       )}
-      <Modal visible={acik} transparent animationType="fade" onRequestClose={() => setAcik(false)}>
-        <View style={{ flex: 1, backgroundColor: c.scrim, justifyContent: 'center', padding: space[6] }}>
-          <View style={{ backgroundColor: c.surface, borderRadius: radius.xl, padding: space[6], gap: space[3], alignItems: 'center' }}>
-            <Text variant="caption" color="inkMuted" style={{ textAlign: 'center' }}>
+      <Modal visible={acik} animationType="slide" presentationStyle="fullScreen" onRequestClose={kapat}>
+        {adim === 'tara' ? (
+          <QrOkuyucu
+            businessId={business.id}
+            baslik={business.name}
+            altBaslik={campaign.title}
+            onOkundu={kasaTamam}
+            onElle={() => setAdim('elle')}
+            onKapat={kapat}
+          />
+        ) : (
+          <View style={{ flex: 1, backgroundColor: c.surface, paddingTop: insets.top + space[6], paddingBottom: insets.bottom + space[4], paddingHorizontal: space[6], gap: space[4] }}>
+            <Text variant="bodySm" color="inkMuted">
               {business.name} · {campaign.title}
             </Text>
 
-            {adim === 'qr' ? (
+            {adim === 'elle' ? (
               <>
-                <Daire ios="qrcode.viewfinder" md="qr_code_scanner" />
-                <Text variant="title2" style={{ textAlign: 'center' }}>
-                  Kasadaki QR kodu okut
-                </Text>
-                <Text variant="bodySm" color="inkMuted" style={{ textAlign: 'center' }}>
-                  {mod === 'qr' ? 'İşyerinin keskee QR kodunu okutman yeterli.' : 'Önce QR kodu okut, sonra ekranında çıkacak tek kullanımlık kodu kasiyere söyle.'}
-                </Text>
-                <Button
-                  title="QR kodu okuttum (önizleme)"
-                  size="lg"
-                  style={{ alignSelf: 'stretch' }}
-                  onPress={() => {
-                    haptics.light();
-                    if (mod === 'qr-kod') {
-                      setKod(tekKullanimlikKod());
-                      setAdim('kod');
-                    } else tamamla();
+                <Text variant="title1">Kasa kodunu yaz</Text>
+                <Text color="inkMuted">Kasadaki keskee QR’ının hemen altında 6 haneli bir kod yazar. Harf ve rakamlardan oluşur.</Text>
+                <TextField
+                  label="Kasa kodu"
+                  value={kasaKodu}
+                  onChangeText={(t) => {
+                    setKasaKodu(t);
+                    setKasaHata(undefined);
                   }}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  autoFocus
+                  maxLength={7}
+                  placeholder="Örn. K7M 2QD"
+                  error={kasaHata}
+                  onSubmitEditing={elleOnayla}
+                  returnKeyType="done"
                 />
+                <Button title="Onayla" size="lg" disabled={kasaKodu.replace(/\s/g, '').length < 6} onPress={elleOnayla} />
+                {Platform.OS === 'web' ? null : <Button title="Kamerayla okut" variant="text" onPress={() => setAdim('tara')} />}
               </>
             ) : adim === 'kod' ? (
               <>
-                <Daire ios="number" md="pin" />
-                <Text variant="title3">Kasiyere bu kodu söyle</Text>
-                <Text variant="display" color="brandInk" selectable style={{ letterSpacing: 6 }}>
+                <Text variant="title1">Kasiyere bu kodu söyle</Text>
+                <Text variant="numeral" color="brandText" selectable style={{ fontSize: 56, lineHeight: 60, letterSpacing: 6 }}>
                   {kod}
                 </Text>
-                <Text variant="caption" color="inkMuted">
-                  Tek kullanımlık; 5 dakika geçerli.
-                </Text>
-                <Button title="Kasiyer onayladı (önizleme)" size="lg" style={{ alignSelf: 'stretch' }} onPress={tamamla} />
+                <Text color="inkMuted">Tek kullanımlık; 5 dakika geçerli. Kasiyer kendi ekranında onaylayınca kampanya kullanılmış sayılır.</Text>
+                <Button title="Kasiyer onayladı (önizleme)" size="lg" onPress={tamamla} />
               </>
             ) : (
               <>
-                <Daire ios="checkmark.circle.fill" md="check_circle" />
-                <Text variant="title2">Kampanya kullanıldı</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+                  <Icon ios="checkmark.seal.fill" md="verified" size={28} color={c.success} />
+                  <Text variant="title1">Afiyet olsun</Text>
+                </View>
+                <Text color="inkMuted">Kampanya kullanıldı. Kasada indiriminin uygulandığını kontrol et.</Text>
                 {sonuc.miktar ? (
-                  <Text variant="title3" color="goldText">
+                  <Text variant="numeral" color="goldText" style={{ fontSize: 44, lineHeight: 48 }}>
                     +{coinYaz(ayarlar, sonuc.miktar)}
                   </Text>
                 ) : (
-                  <Text variant="bodySm" color="inkMuted" style={{ textAlign: 'center' }}>
+                  <Text variant="bodySm" color="inkMuted">
                     {sonuc.hata}
                   </Text>
                 )}
               </>
             )}
 
-            <Button title={adim === 'sonuc' ? 'Tamam' : 'Vazgeç'} variant={adim === 'sonuc' ? 'primary' : 'text'} style={{ alignSelf: 'stretch' }} onPress={() => setAcik(false)} />
+            <View style={{ flex: 1 }} />
+            <Button title={adim === 'sonuc' ? 'Tamam' : 'Vazgeç'} variant={adim === 'sonuc' ? 'primary' : 'outline'} size="lg" onPress={kapat} />
           </View>
-        </View>
+        )}
       </Modal>
     </>
-  );
-}
-
-function Daire({ ios, md }: { ios: 'qrcode.viewfinder' | 'number' | 'checkmark.circle.fill'; md: 'qr_code_scanner' | 'pin' | 'check_circle' }) {
-  const c = useColors();
-  return (
-    <View style={{ width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: c.brandWash }}>
-      <Icon ios={ios} md={md} size={30} color={c.brandText} />
-    </View>
   );
 }
