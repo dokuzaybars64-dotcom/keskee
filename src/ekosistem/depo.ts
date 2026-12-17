@@ -43,4 +43,6 @@ export const ANAHTAR = {
   ayarlar: 'ayarlar-v1',
   cuzdanlar: 'cuzdanlar-v1',
   kanitlar: 'kanitlar-v1',
+  oturum: 'oturum-v1',
+  tanitim: 'tanitim-v1',
 } as const;

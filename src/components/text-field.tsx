@@ -11,6 +11,7 @@ export function TextField({ label, error, ...rest }: TextInputProps & { label: s
     <View style={{ gap: space[1] }}>
       <Text variant="label">{label}</Text>
       <TextInput
+        accessibilityLabel={label}
         {...rest}
         onFocus={(e) => {
           setFocused(true);

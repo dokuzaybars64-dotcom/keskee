@@ -22,7 +22,7 @@ npx expo start --web  # tarayıcıda açar
 ## Geçici olanlar
 
 - **Veri örnektir** (`src/data/ornek.ts`): işletme adları uydurmadır. Ekranlar yalnızca `src/data/index.ts` fonksiyonlarını kullanır; Supabase bağlanınca yalnızca o dosyanın içi değişir.
-- **Giriş gerçek değildir** (`src/lib/auth.tsx`): her e-posta ve 6+ karakterli şifre kabul edilir, oturum saklanmaz.
+- **Giriş gerçek değildir** (`src/lib/auth.tsx`): her e-posta ve 6+ karakterli şifre kabul edilir; oturum ve favoriler telefonda saklanır, çıkışta silinir.
 - **Fotoğraflar renkli kutudur** (`src/components/photo-box.tsx`): oranlar kart 4:3, kapak 16:9.
 - Başvuru ve yeni kampanya formları doğrulama yapar ama kayıt etmez.
 
