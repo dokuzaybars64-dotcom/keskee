@@ -7,6 +7,7 @@ import { Appear } from "@/components/appear";
 import { CampaignCard, VenueCard } from "@/components/cards";
 import { AmasyaCizgi } from "@/components/amasya-cizgi";
 import { Chip, TabText } from "@/components/chip";
+import { KeeParaSeridi } from "@/components/ekosistem/keepara-seridi";
 import { EmptyState } from "@/components/empty-state";
 import { FeaturedCarousel } from "@/components/featured-carousel";
 import { Icon } from "@/components/icon";
@@ -146,6 +147,11 @@ export default function Home() {
             {matchingCampaigns.length > 0 ? `, ${matchingCampaigns.length} kampanya` : ""}
           </Text>
           <AmasyaCizgi style={{ marginHorizontal: -space[1] }} />
+        </View>
+
+        {/* KeePara: bakiye ve bugünkü giriş ödülü */}
+        <View style={{ marginTop: -space[3] }}>
+          <KeeParaSeridi />
         </View>
 
         {/* Arama: kampanya, kafe, restoran, kahveci, pastane */}
