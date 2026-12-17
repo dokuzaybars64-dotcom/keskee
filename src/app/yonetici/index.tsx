@@ -64,6 +64,7 @@ export default function YoneticiAnaSayfa() {
           <Kisayol ios="map" md="map" baslik="Bölgeler" alt={`${iller.length} il · ${toplamIlce} ilçe${ozelBolge ? ` · ${ozelBolge} bölgede özel miktar` : ''}`} href="/yonetici/bolgeler" />
           <Kisayol ios="star.circle" md="stars" baslik={a.coin.ad} alt="Coin adı, kazanma miktarları, sınırlar, paylaşım" href="/yonetici/keepara" />
           <Kisayol ios="bag" md="shopping_bag" baslik={`${a.coin.ad} mağazası`} alt={`${a.magaza.filter((m) => m.aktif).length} aktif ödül`} href="/yonetici/magaza" />
+          <Kisayol ios="flag.checkered" md="flag" baslik="Seviye ve görevler" alt={a.oyun.acik ? `${a.oyun.seviyeler.length} seviye · ${a.oyun.gorevler.filter((g) => g.aktif).length} haftalık görev` : 'Kapalı'} href="/yonetici/oyun" />
           <Kisayol ios="gift" md="redeem" baslik="Çark ödülleri" alt={`${a.cark.oduller.filter((o) => o.aktif).length} aktif ödül · şans toplamı %${formatYuzde(sansToplami(a.cark.oduller))}`} href="/yonetici/cark" />
           <Kisayol ios="storefront" md="storefront" baslik="İşletme ayarları" alt="Paket, mavi tik, kurucu üye, ödül bedeli, doğrulama" href="/yonetici/isletmeler" />
           <Kisayol ios="slider.horizontal.3" md="tune" baslik="Genel ayarlar" alt={`Plus ${tl(a.fiyat.plusAylik)} · Pro ${tl(a.fiyat.proAylik)} · çark hakları · kurucu üye`} href="/yonetici/ayarlar" />

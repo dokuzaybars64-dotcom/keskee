@@ -4,6 +4,7 @@
  * modeli, varsayılanları ve saf hesapları içerir (React ya da depolama yok).
  */
 import type { Business } from '@/data';
+import { varsayilanGorevler, varsayilanSeviyeler, type Gorev, type Seviye } from './oyun';
 
 /* ---------- Tipler ---------- */
 
@@ -122,6 +123,12 @@ export type Ayarlar = {
     /** Erken erişimde Plus üyelerinin kaç saat önce kullanabildiği. */
     erkenSaat: number;
   };
+  /** Seviye ve haftalık görevler (KeePara sekmesi). */
+  oyun: {
+    acik: boolean;
+    seviyeler: Seviye[];
+    gorevler: Gorev[];
+  };
   /** KeePara sekmesindeki paylaşım bilgileri. */
   keepara: {
     /** Hikayede etiketlenecek hesap (ör. @keskee). */
@@ -193,6 +200,7 @@ export const varsayilanAyarlar: Ayarlar = {
     plusAylikHediye: 100,
   },
   plus: { ozelKampanya: true, erkenErisim: true, erkenSaat: 24 },
+  oyun: { acik: true, seviyeler: varsayilanSeviyeler, gorevler: varsayilanGorevler },
   keepara: { instagramHesabi: '@keskee', paylasimLinki: '' },
   magaza: varsayilanMagaza,
   bolgeler: {},
@@ -212,6 +220,7 @@ export function birlestir(kayitli: Partial<Ayarlar> | null | undefined): Ayarlar
     coin: { ...v.coin, ...kayitli.coin },
     kazanim: { ...v.kazanim, ...kayitli.kazanim },
     plus: { ...v.plus, ...kayitli.plus },
+    oyun: { ...v.oyun, ...kayitli.oyun },
     keepara: { ...v.keepara, ...kayitli.keepara },
     magaza: kayitli.magaza ?? v.magaza,
     bolgeler: kayitli.bolgeler ?? {},

@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
-import { anYazi, plusKilidi, type Business, type Campaign } from '@/data';
+import { anYazi, getDistrict, plusKilidi, type Business, type Campaign } from '@/data';
 import { coinYaz } from '@/ekosistem/ayarlar';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
 import { useCuzdan } from '@/ekosistem/cuzdan';
@@ -38,7 +38,7 @@ export function KampanyaKullan({ business, campaign, buyuk }: { business: Busine
   const [kod, setKod] = useState('');
   const [kasaKodu, setKasaKodu] = useState('');
   const [kasaHata, setKasaHata] = useState<string | undefined>();
-  const [sonuc, setSonuc] = useState<{ miktar?: number; hata?: string }>({});
+  const [sonuc, setSonuc] = useState<{ miktar?: number; hata?: string; ilce?: number }>({});
   const mod = isletmeAyari(business.id).dogrulama;
 
   // Kampanya kullanımı yalnızca keskee üyesi işletmelerde (sahibi olan) ve müşteri hesabında.
@@ -73,7 +73,9 @@ export function KampanyaKullan({ business, campaign, buyuk }: { business: Busine
   const tamamla = () => {
     if (!user) return;
     const r = kazan(user.id, 'kampanya', { businessId: business.id, aciklama: `Kampanya: ${business.name}` });
-    setSonuc('miktar' in r ? { miktar: r.miktar } : { hata: r.hata });
+    // İlk kez bu ilçede kampanya kullandıysa "yeni ilçe keşfi" ödülü (ilçe başına bir kez).
+    const ilce = kazan(user.id, 'ilce', { districtId: business.districtId, aciklama: `Yeni ilçe keşfi: ${getDistrict(business.districtId)?.name ?? ''}` });
+    setSonuc({ ...('miktar' in r ? { miktar: r.miktar } : { hata: r.hata }), ilce: 'miktar' in ilce ? ilce.miktar : undefined });
     setAdim('sonuc');
     haptics.success();
   };
@@ -168,6 +170,11 @@ export function KampanyaKullan({ business, campaign, buyuk }: { business: Busine
                     {sonuc.hata}
                   </Text>
                 )}
+                {sonuc.ilce ? (
+                  <Text variant="bodySm" color="goldText">
+                    {getDistrict(business.districtId)?.name} ilk keşfin: +{coinYaz(ayarlar, sonuc.ilce)} daha
+                  </Text>
+                ) : null}
               </>
             )}
 

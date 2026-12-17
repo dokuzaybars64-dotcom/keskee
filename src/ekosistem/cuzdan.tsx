@@ -13,8 +13,9 @@ import { useAuth } from '@/lib/auth';
 import { ayAnahtari, ayEkle, bolgeKazanimi, gunAnahtari, gunEkle, gunlukHak, type Ayarlar } from './ayarlar';
 import { useAyarlar } from './ayarlar-context';
 import { ANAHTAR, depo } from './depo';
+import { bosHafta, bosOmur, buHafta, gorevBaslik, gorevIlerleme, seviyeSirasi, type HaftaSayaci, type OmurSayaci } from './oyun';
 
-export type HareketTuru = 'kayit' | 'kampanya' | 'yorum' | 'davet' | 'seri' | 'ilce' | 'cark' | 'plus-hediye' | 'ek-hak' | 'giris' | 'instagram' | 'magaza';
+export type HareketTuru = 'kayit' | 'kampanya' | 'yorum' | 'davet' | 'seri' | 'ilce' | 'cark' | 'plus-hediye' | 'ek-hak' | 'giris' | 'instagram' | 'magaza' | 'gorev' | 'cekilis';
 
 /** Kazanımın hesaplandığı bölge (il / ilçe kimliği, src/data/turkiye). */
 export type Bolge = { ilId?: string; ilceId?: string };
@@ -64,6 +65,14 @@ export type Cuzdan = {
   giris: { son: string; seri: number };
   ilceler: string[];
   kuponlar: Kupon[];
+  /** Bugüne kadar kazanılan toplam coin (harcamalar düşülmez); seviye buna göre. */
+  xp: number;
+  /** Ödülü verilen en yüksek seviye ve kullanıcının "seviye atladın" notunu gördüğü seviye. */
+  seviye: { odullu: number; gorulen: number };
+  /** Haftalık görev sayaçları. */
+  hafta: HaftaSayaci;
+  /** Rozetler için ömür boyu sayaçlar. */
+  omur: OmurSayaci;
 };
 
 export type Olay = 'kayit' | 'kampanya' | 'yorum' | 'davet' | 'seri' | 'ilce' | 'instagram';
@@ -78,6 +87,10 @@ const bosCuzdan = (): Cuzdan => ({
   giris: { son: '', seri: 0 },
   ilceler: [],
   kuponlar: [],
+  xp: 0,
+  seviye: { odullu: 0, gorulen: 0 },
+  hafta: bosHafta(),
+  omur: bosOmur(),
 });
 
 const plusAktifMi = (c: Cuzdan, simdi = new Date()) => !!c.plus && gunAnahtari(simdi) <= c.plus.bitis;
@@ -90,7 +103,29 @@ const hareket = (miktar: number, aciklama: string, tur: HareketTuru): Hareket =>
   tur,
 });
 
-const ekle = (c: Cuzdan, h: Hareket): Cuzdan => ({ ...c, bakiye: c.bakiye + h.miktar, hareketler: [h, ...c.hareketler].slice(0, 200) });
+const ekle = (c: Cuzdan, h: Hareket): Cuzdan => ({
+  ...c,
+  bakiye: c.bakiye + h.miktar,
+  xp: c.xp + Math.max(0, h.miktar),
+  hareketler: [h, ...c.hareketler].slice(0, 200),
+});
+
+/** Seviye atladıysa yeni seviyelerin çark haklarını bir kez ekler. */
+function seviyeIsle(c: Cuzdan, a: Ayarlar): Cuzdan {
+  if (!a.oyun.acik) return c;
+  const sira = seviyeSirasi(a.oyun.seviyeler, c.xp);
+  if (sira <= c.seviye.odullu) return c;
+  const hak = a.oyun.seviyeler.slice(c.seviye.odullu + 1, sira + 1).reduce((t, s) => t + Math.max(0, s.carkHak), 0);
+  return { ...c, cark: { ...c.cark, ekHak: c.cark.ekHak + hak }, seviye: { ...c.seviye, odullu: sira } };
+}
+
+/** Haftalık ve ömür boyu sayaçları günceller. */
+function say(c: Cuzdan, f: (h: HaftaSayaci, o: OmurSayaci) => [HaftaSayaci, OmurSayaci]): Cuzdan {
+  const [hafta, omur] = f(buHafta(c.hafta), c.omur);
+  return { ...c, hafta, omur };
+}
+
+const ekleTekil = (l: string[], x?: string) => (x && !l.includes(x) ? [...l, x] : l);
 
 /** Plus aktifse ve bu ay verilmediyse aylık hediyeyi ekler. */
 function hediyeVer(c: Cuzdan, a: Ayarlar): Cuzdan {
@@ -140,6 +175,10 @@ type Ctx = {
   kuponKullan: (userId: string, kuponId: string) => void;
   /** Yalnızca geliştirme: bugünkü çark haklarını yeniler. */
   hakkiYenile: (userId: string) => void;
+  /** Tamamlanan haftalık görevin ödülünü alır. */
+  gorevOdulAl: (userId: string, gorevId: string) => KazanimSonucu;
+  /** "Seviye atladın" notu görüldü. */
+  seviyeGoruldu: (userId: string) => void;
 };
 
 const CuzdanContext = createContext<Ctx | null>(null);
@@ -162,7 +201,18 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
     depo.oku<Record<string, Cuzdan>>(ANAHTAR.cuzdanlar).then((k) => {
       if (k) {
         // Eski kayıtta eksik alanlar varsayılanla tamamlansın.
-        const tam = Object.fromEntries(Object.entries(k).map(([id, c]) => [id, { ...bosCuzdan(), ...c }]));
+        const tam = Object.fromEntries(
+          Object.entries(k).map(([id, c]) => {
+            const x: Cuzdan = { ...bosCuzdan(), ...c };
+            // Seviye öncesi kayıt: toplam kazancı hareketlerden çıkar, geçmiş seviyeler için hak verme.
+            if (c.xp == null) {
+              x.xp = x.hareketler.reduce((t, h) => t + Math.max(0, h.miktar), 0);
+              const sira = seviyeSirasi(ayarRef.current.oyun.seviyeler, x.xp);
+              x.seviye = { odullu: sira, gorulen: sira };
+            }
+            return [id, x];
+          }),
+        );
         anlik.current = tam;
         setCuzdanlar(tam);
       }
@@ -182,7 +232,7 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
   const al = useCallback((id?: string) => (id ? (anlik.current[id] ?? bosCuzdan()) : bosCuzdan()), []);
 
   const yaz = useCallback((id: string, f: (c: Cuzdan) => Cuzdan) => {
-    const yeni = f(anlik.current[id] ?? bosCuzdan());
+    const yeni = seviyeIsle(f(anlik.current[id] ?? bosCuzdan()), ayarRef.current);
     anlik.current = { ...anlik.current, [id]: yeni };
     setCuzdanlar(anlik.current);
   }, []);
@@ -240,7 +290,21 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
 
       const miktar = Math.round(taban * (plusAktifMi(c) ? k.plusCarpan : 1));
       if (miktar <= 0) return { hata: 'Bu işlem için coin kazanımı kapalı.' };
-      yaz(id, (x) => sonra(ekle(x, hareket(miktar, opts.aciklama ?? olayAciklamasi[olay], olay))));
+      const kategori = opts.businessId ? getBusiness(opts.businessId)?.categoryId : undefined;
+      const sayac = (x: Cuzdan) =>
+        say(x, (h, o) =>
+          olay === 'kampanya'
+            ? [
+                { ...h, mekanlar: ekleTekil(h.mekanlar, opts.businessId) },
+                { ...o, mekanlar: ekleTekil(o.mekanlar, opts.businessId), kategori: kategori ? { ...o.kategori, [kategori]: (o.kategori[kategori] ?? 0) + 1 } : o.kategori },
+              ]
+            : olay === 'davet'
+              ? [{ ...h, davet: h.davet + 1 }, { ...o, davet: o.davet + 1 }]
+              : olay === 'yorum'
+                ? [{ ...h, yorum: h.yorum + 1 }, { ...o, yorum: o.yorum + 1 }]
+                : [h, o],
+        );
+      yaz(id, (x) => sayac(sonra(ekle(x, hareket(miktar, opts.aciklama ?? olayAciklamasi[olay], olay)))));
       return { miktar };
     },
     [al, yaz],
@@ -259,7 +323,10 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
       const bonus = seri % 7 === 0 ? Math.round(k.haftalikSeri * carpan) : 0;
       if (miktar <= 0 && bonus <= 0) return { hata: 'Günlük giriş ödülü şu an kapalı.' };
       yaz(id, (x) => {
-        let y: Cuzdan = { ...x, giris: { son: bugun, seri } };
+        let y: Cuzdan = say({ ...x, giris: { son: bugun, seri } }, (h, o) => [
+          { ...h, girisGun: h.girisGun + 1 },
+          { ...o, enUzunSeri: Math.max(o.enUzunSeri, seri) },
+        ]);
         if (miktar > 0) y = ekle(y, hareket(miktar, `Günlük giriş (${seri}. gün)`, 'giris'));
         if (bonus > 0) y = ekle(y, hareket(bonus, '7 gün art arda giriş', 'seri'));
         return y;
@@ -284,10 +351,13 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
       const edilen = Math.round(k.davetEdilen * (plusAktifMi(c) ? k.plusCarpan : 1));
       yaz(id, (x) => ({ ...(edilen > 0 ? ekle(x, hareket(edilen, 'Davet koduyla katıldın', 'davet')) : x), davetKoduKullanildi: true }));
       // Davet edenin aylık sınırı dolduysa yalnızca yeni kullanıcı kazanır.
-      if (sayac.adet < k.davetAylik) {
-        const eden = Math.round(k.davetEden * (plusAktifMi(e) ? k.plusCarpan : 1));
-        if (eden > 0) yaz(davetEden, (x) => ({ ...ekle(x, hareket(eden, 'Arkadaş daveti', 'davet')), davet: { ay, adet: sayac.adet + 1 } }));
-      }
+      const eden = sayac.adet < k.davetAylik ? Math.round(k.davetEden * (plusAktifMi(e) ? k.plusCarpan : 1)) : 0;
+      yaz(davetEden, (x) =>
+        say(eden > 0 ? { ...ekle(x, hareket(eden, 'Arkadaş daveti', 'davet')), davet: { ay, adet: sayac.adet + 1 } } : x, (h, o) => [
+          { ...h, davet: h.davet + 1 },
+          { ...o, davet: o.davet + 1 },
+        ]),
+      );
       return { miktar: edilen };
     },
     [al, yaz],
@@ -330,11 +400,11 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
         const gunluk = gunlukHak(ayarRef.current, plusAktifMi(c));
         const kullanilan = c.cark.gun === bugun ? c.cark.kullanilan : 0;
         if (kullanilan < gunluk) {
-          yaz(id, (x) => ({ ...x, cark: { gun: bugun, kullanilan: kullanilan + 1, ekHak: x.cark.ekHak } }));
+          yaz(id, (x) => say({ ...x, cark: { gun: bugun, kullanilan: kullanilan + 1, ekHak: x.cark.ekHak } }, (h, o) => [{ ...h, cark: h.cark + 1 }, o]));
           return true;
         }
         if (c.cark.ekHak > 0) {
-          yaz(id, (x) => ({ ...x, cark: { gun: bugun, kullanilan, ekHak: x.cark.ekHak - 1 } }));
+          yaz(id, (x) => say({ ...x, cark: { gun: bugun, kullanilan, ekHak: x.cark.ekHak - 1 } }, (h, o) => [{ ...h, cark: h.cark + 1 }, o]));
           return true;
         }
         return false;
@@ -367,6 +437,22 @@ export function CuzdanProvider({ children }: { children: ReactNode }) {
       kuponKullan: (id, kuponId) =>
         yaz(id, (c) => ({ ...c, kuponlar: c.kuponlar.map((k) => (k.id === kuponId ? { ...k, kullanildi: new Date().toISOString() } : k)) })),
       hakkiYenile: (id) => yaz(id, (c) => ({ ...c, cark: { gun: '', kullanilan: 0, ekHak: c.cark.ekHak } })),
+      gorevOdulAl: (id, gorevId) => {
+        const a = ayarRef.current;
+        const g = a.oyun.gorevler.find((x) => x.id === gorevId);
+        if (!a.oyun.acik || !g || !g.aktif) return { hata: 'Bu görev şu an yok.' };
+        const h = buHafta(al(id).hafta);
+        if (h.alinan.includes(g.id)) return { hata: 'Bu haftanın ödülünü aldın.' };
+        if (gorevIlerleme(g, h) < g.hedef) return { hata: 'Görev henüz tamamlanmadı.' };
+        if (g.odul <= 0) return { hata: 'Bu görevin ödülü şu an kapalı.' };
+        yaz(id, (x) => {
+          const y = ekle(x, hareket(g.odul, `Haftalık görev: ${gorevBaslik(g)}`, 'gorev'));
+          const hh = buHafta(y.hafta);
+          return { ...y, hafta: { ...hh, alinan: [...hh.alinan, g.id] } };
+        });
+        return { miktar: g.odul };
+      },
+      seviyeGoruldu: (id) => yaz(id, (c) => ({ ...c, seviye: { ...c.seviye, gorulen: c.seviye.odullu } })),
     }),
     [hazir, cuzdanlar, kazan, gunlukGirisAl, davetKoduKullan, carkHakki, al, yaz],
   );

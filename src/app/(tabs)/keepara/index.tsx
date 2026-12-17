@@ -5,6 +5,7 @@ import { Alert, Share, View } from 'react-native';
 import { Button } from '@/components/button';
 import { CoinKarti } from '@/components/ekosistem/coin';
 import { KanitOzeti, KazanSatiri } from '@/components/ekosistem/keepara';
+import { HaftalikGorevler, Rozetler, SeviyeKarti } from '@/components/ekosistem/oyun';
 import { Icon } from '@/components/icon';
 import { Screen, Section, SectionAction } from '@/components/screen';
 import { Text } from '@/components/text';
@@ -44,7 +45,11 @@ export default function KeeParaEkrani() {
           <Button title="Giriş yap / kayıt ol" size="lg" onPress={() => router.push('/giris')} />
         </View>
       ) : (
-        <GunlukGiris />
+        <>
+          <GunlukGiris />
+          <SeviyeKarti />
+          <HaftalikGorevler />
+        </>
       )}
 
       <Section title={`${coin} kazan`} overline="KAZANMA YOLLARI">
@@ -99,6 +104,8 @@ export default function KeeParaEkrani() {
           </View>
         </Section>
       ) : null}
+
+      <Rozetler />
 
       {userId ? <Hareketler /> : null}
 

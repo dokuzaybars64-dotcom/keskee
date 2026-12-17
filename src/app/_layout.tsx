@@ -106,6 +106,7 @@ export default function RootLayout() {
           <Stack.Screen name="yonetici/keepara-onaylari" options={{ title: 'Gönderiler' }} />
           <Stack.Screen name="yonetici/keepara" options={{ title: 'KeePara' }} />
           <Stack.Screen name="yonetici/magaza" options={{ title: 'Mağaza' }} />
+          <Stack.Screen name="yonetici/oyun" options={{ title: 'Seviye ve görevler' }} />
           <Stack.Screen name="yonetici/bolgeler" options={{ title: 'Bölgeler' }} />
           <Stack.Screen name="yonetici/bolge/[il]/index" options={{ title: 'İl' }} />
           <Stack.Screen name="yonetici/bolge/[il]/[ilce]" options={{ title: 'İlçe' }} />
