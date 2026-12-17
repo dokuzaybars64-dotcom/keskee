@@ -14,7 +14,7 @@ export function CoinSimgesi({ size = 16 }: { size?: number }) {
   return <Icon ios="star.circle.fill" md="stars" size={size} color={c.goldText} />;
 }
 
-/** Küçük bakiye rozeti: dokununca Hesabım'a gider. Adı yönetici ayarından okunur. */
+/** Küçük bakiye rozeti: dokununca KeePara sekmesine gider. Adı yönetici ayarından okunur. */
 export function CoinRozeti() {
   const c = useColors();
   const { ayarlar } = useAyarlar();
@@ -25,7 +25,7 @@ export function CoinRozeti() {
       haptic="light"
       accessibilityRole="button"
       accessibilityLabel={`Bakiye: ${cuzdan.bakiye} ${ayarlar.coin.ad}`}
-      onPress={() => router.push('/hesabim' as Href)}
+      onPress={() => router.navigate('/keepara' as Href)}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: c.goldSoft, borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: 6 }}>
       <CoinSimgesi />
       <Text variant="label" color="goldText">

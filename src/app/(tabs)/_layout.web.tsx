@@ -2,6 +2,7 @@ import { Redirect } from 'expo-router';
 import { Tabs } from 'expo-router/tabs';
 
 import { Icon } from '@/components/icon';
+import { useAyarlar } from '@/ekosistem/ayarlar-context';
 import { homeOf, useAuth } from '@/lib/auth';
 import { fonts, useColors } from '@/theme';
 
@@ -12,6 +13,7 @@ import { fonts, useColors } from '@/theme';
 export default function TabsLayoutWeb() {
   const c = useColors();
   const { user } = useAuth();
+  const { ayarlar } = useAyarlar();
   if (user && user.role !== 'musteri') return <Redirect href={homeOf(user.role)} />;
   return (
     <Tabs
@@ -25,6 +27,7 @@ export default function TabsLayoutWeb() {
       <Tabs.Screen name="index" options={{ title: 'Ana sayfa', tabBarIcon: ({ color }) => <Icon ios="house" md="home" color={color} size={24} /> }} />
       <Tabs.Screen name="cark" options={{ title: 'Çark', tabBarIcon: ({ color }) => <Icon ios="gift" md="redeem" color={color} size={24} /> }} />
       <Tabs.Screen name="favoriler" options={{ title: 'Favoriler', tabBarIcon: ({ color }) => <Icon ios="heart" md="favorite" color={color} size={24} /> }} />
+      <Tabs.Screen name="keepara" options={{ title: ayarlar.coin.ad, tabBarIcon: ({ color }) => <Icon ios="star.circle" md="stars" color={color} size={24} /> }} />
     </Tabs>
   );
 }
