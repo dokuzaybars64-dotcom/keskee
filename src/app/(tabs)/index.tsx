@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Appear } from "@/components/appear";
 import { CampaignCard, VenueCard } from "@/components/cards";
-import { Chip } from "@/components/chip";
+import { AmasyaCizgi } from "@/components/amasya-cizgi";
+import { TabText } from "@/components/chip";
 import { EmptyState } from "@/components/empty-state";
 import { FeaturedCarousel } from "@/components/featured-carousel";
 import { Icon } from "@/components/icon";
@@ -22,6 +23,11 @@ import {
 } from "@/data";
 import { useAuth } from "@/lib/auth";
 import { radius, space, typography, useColors } from "@/theme";
+
+const GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
+const AYLAR = ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"];
+/** "Perşembe, 17 Aralık" */
+const bugunYazi = (d = new Date()) => `${GUNLER[d.getDay()]}, ${d.getDate()} ${AYLAR[d.getMonth()]}`;
 
 /** Ana sayfa ilk açılışta iskeleti ne kadar göstersin (ms). */
 const FIRST_PAINT_MS = 450;
@@ -59,93 +65,82 @@ export default function Home() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.surface }}>
-      {/* Üst bant: logo ve hesap */}
+      {/* Üst bant: logo ve hesap. İnce, sabit; asıl karşılama içerikte. */}
       <View
         style={{
-          paddingTop: insets.top + space[3],
+          paddingTop: insets.top + space[2],
           paddingHorizontal: space[4],
-          paddingBottom: space[3],
+          paddingBottom: space[2],
           backgroundColor: c.surface,
-          borderBottomWidth: 1,
-          borderBottomColor: c.line,
+          flexDirection: "row",
+          alignItems: "center",
+          justifyContent: "space-between",
         }}
       >
-        <View
-          style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <View>
-            <Text variant="title1" style={{ color: c.brandInk }}>
-              kes
-              <Text variant="title1" color="brand">
-                kee
+        <Text variant="title1" color="brand" style={{ letterSpacing: -1.2 }}>
+          keskee
+        </Text>
+        <Link href={accountHref} asChild>
+          {/* Profil: girişte adın baş harfi, giriş yoksa kişi simgesi. */}
+          <PressableScale
+            accessibilityRole="link"
+            accessibilityLabel="Profil"
+            hitSlop={8}
+            haptic="light"
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: radius.sm,
+              backgroundColor: user ? c.ink : "transparent",
+              borderWidth: user ? 0 : 1,
+              borderColor: c.line,
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            {user ? (
+              <Text variant="label" style={{ color: c.surface }}>
+                {(user.name.trim()[0] ?? "?").toLocaleUpperCase("tr")}
               </Text>
-            </Text>
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
-              <Icon ios="mappin.and.ellipse" md="location_on" size={13} color={c.inkMuted} />
-              <Text variant="bodySm" color="inkMuted">
-                {place} kampanyaları
-              </Text>
-            </View>
-          </View>
-          <Link href={accountHref} asChild>
-            {/* Küçük daire profil butonu: girişte adın baş harfi, giriş yoksa kişi simgesi. */}
-            <PressableScale
-              accessibilityRole="link"
-              accessibilityLabel="Profil"
-              hitSlop={8}
-              haptic="light"
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 20,
-                backgroundColor: user ? c.brand : c.surfaceRaised,
-                borderWidth: user ? 0 : 1,
-                borderColor: c.line,
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {user ? (
-                <Text variant="label" color="onBrand">
-                  {(user.name.trim()[0] ?? "?").toLocaleUpperCase("tr")}
-                </Text>
-              ) : (
-                <Icon ios="person" md="person" size={20} color={c.inkMuted} />
-              )}
-            </PressableScale>
-          </Link>
-        </View>
+            ) : (
+              <Icon ios="person" md="person" size={18} color={c.inkMuted} />
+            )}
+          </PressableScale>
+        </Link>
       </View>
 
-      <Screen>
+      <Screen contentStyle={{ paddingTop: 0 }}>
+        {/* Karşılama: tarih, yer ve Amasya silueti */}
+        <View style={{ gap: space[2] }}>
+          <Text variant="bodySm" color="inkMuted">
+            {bugunYazi()} · {place}
+            {matchingCampaigns.length > 0 ? `, ${matchingCampaigns.length} kampanya` : ""}
+          </Text>
+          <AmasyaCizgi style={{ marginHorizontal: -space[1] }} />
+        </View>
+
         {/* Arama: kampanya, kafe, restoran, kahveci, pastane */}
         <View
           style={{
             flexDirection: "row",
             alignItems: "center",
-            height: 48,
-            paddingHorizontal: space[4],
-            borderRadius: radius.pill,
-            borderWidth: 1,
-            borderColor: c.line,
+            height: 44,
+            paddingHorizontal: space[3],
+            borderRadius: radius.md,
             backgroundColor: c.surfaceSunken,
             gap: space[2],
           }}
         >
-          <Icon ios="magnifyingglass" md="search" size={18} color={c.inkMuted} />
+          <Icon ios="magnifyingglass" md="search" size={17} color={c.inkMuted} />
           <TextInput
             value={query}
             onChangeText={setQuery}
-            placeholder="Kampanya, kafe, restoran ara"
-            placeholderTextColor={c.inkDisabled}
+            placeholder="Ne yesem, nerede içsem?"
+            placeholderTextColor={c.inkMuted}
             returnKeyType="search"
             autoCorrect={false}
             clearButtonMode="while-editing"
-            accessibilityLabel="Ara"
+            accessibilityLabel="Kampanya, kafe ya da restoran ara"
             style={[typography.body, { flex: 1, color: c.ink, height: "100%" }]}
           />
           {searching ? (
@@ -166,15 +161,15 @@ export default function Home() {
           horizontal
           showsHorizontalScrollIndicator={false}
           style={{ marginHorizontal: -space[4] }}
-          contentContainerStyle={{ gap: space[2], paddingHorizontal: space[4] }}
+          contentContainerStyle={{ gap: space[5], paddingHorizontal: space[4] }}
         >
-          <Chip
+          <TabText
             label="Her şey"
             selected={!categoryId}
             onPress={() => setCategoryId(undefined)}
           />
           {categories.map((k) => (
-            <Chip
+            <TabText
               key={k.id}
               label={k.name}
               selected={categoryId === k.id}
@@ -184,13 +179,13 @@ export default function Home() {
         </ScrollView>
 
         {!searching && featured.length > 0 ? (
-          <Section overline="SEÇKİ" title="Öne çıkan kampanyalar">
+          <Section title="Bu hafta öne çıkanlar">
             <FeaturedCarousel items={featured} />
           </Section>
         ) : null}
 
         {searching ? (
-          <Section overline="ARAMA" title={`Kampanyalar (${matchingCampaigns.length})`}>
+          <Section title="Kampanyalar" note={`${matchingCampaigns.length} sonuç`}>
             {matchingCampaigns.length === 0 ? (
               <EmptyState
                 icon={{ ios: "magnifyingglass", md: "search_off" }}
@@ -210,13 +205,11 @@ export default function Home() {
         ) : null}
 
         <Section
-          overline={searching ? undefined : "AMASYA"}
-          title={
-            searching ? `Mekanlar (${venues.length})` : "Kafe ve restoranlar"
-          }
+          title="Mekanlar"
+          note={searching ? `${venues.length} sonuç` : `${venues.length} yer`}
         >
           {!ready ? (
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: space[3] }}>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space[3], rowGap: space[5] }}>
               {[0, 1, 2, 3].map((i) => (
                 <View key={i} style={{ flexBasis: "45%", flexGrow: 1, maxWidth: "49%" }}>
                   <VenueCardSkeleton />
@@ -242,7 +235,7 @@ export default function Home() {
             />
           ) : (
             <View
-              style={{ flexDirection: "row", flexWrap: "wrap", gap: space[3] }}
+              style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space[3], rowGap: space[5] }}
             >
               {venues.map((b, i) => (
                 <Appear
@@ -259,8 +252,7 @@ export default function Home() {
 
         {searching ? null : (
           <Section
-            overline="SON FIRSATLAR"
-            title="Yakında bitenler"
+            title="Bitmeden yetiş"
             action={
               <Link
                 href={{

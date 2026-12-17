@@ -10,7 +10,7 @@ import { Button } from '@/components/button';
 import { Coupon, EndsBadge, GoldBadge } from '@/components/cards';
 import { KampanyaKullan } from '@/components/ekosistem/kampanya-kullan';
 import { MaviTik } from '@/components/ekosistem/mavi-tik';
-import { GlassButton } from '@/components/glass-button';
+import { PressableScale } from '@/components/pressable-scale';
 import { HeartBurst } from '@/components/heart-burst';
 import { Icon } from '@/components/icon';
 import { PhotoBox } from '@/components/photo-box';
@@ -123,74 +123,60 @@ function Detail({ slug }: { slug: string }) {
               </View>
             </Link.AppleZoomTarget>
             <LinearGradient colors={gradients(c).scrimTop} style={{ position: 'absolute', top: 0, left: 0, right: 0, height: headerH + 40 }} pointerEvents="none" />
-            <LinearGradient colors={gradients(c).scrim} locations={[0.45, 0.7, 1]} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} pointerEvents="none" />
           </Animated.View>
 
-          {/* Kapak üstü: rozetler, ad ve yüzen cam düğmeler */}
-          <View style={{ position: 'absolute', left: space[4], right: space[4], bottom: space[5], flexDirection: 'row', alignItems: 'flex-end', gap: space[3] }}>
-            <View style={{ flex: 1, gap: space[2] }}>
-              <View style={{ flexDirection: 'row', gap: space[2] }}>
-                {rozet.premium ? <GoldBadge label="Premium" /> : null}
-                <View style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderRadius: radius.pill, paddingHorizontal: space[2], paddingVertical: 3 }}>
-                  <Text variant="caption" style={{ color: '#ffffff', fontSize: 11, lineHeight: 14 }}>
-                    {getCategory(b.categoryId)?.name}
-                  </Text>
-                </View>
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space[2] }}>
-                <Text variant="display" numberOfLines={2} style={{ color: '#ffffff', flexShrink: 1 }}>
-                  {b.name}
-                </Text>
-                {rozet.maviTik.var ? (
-                  <View style={{ marginBottom: 6 }}>
-                    <MaviTik size={24} />
-                  </View>
-                ) : null}
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Icon ios="mappin.and.ellipse" md="location_on" size={14} color="rgba(255,255,255,0.85)" />
-                <Text variant="bodySm" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                  {district}, Amasya
-                </Text>
-              </View>
-            </View>
-            <View style={{ gap: space[2] }}>
-              <GlassButton label={fav.isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'} onPress={fav.toggle}>
-                <HeartBurst active={fav.isFav} />
-              </GlassButton>
-              <GlassButton label="Haritada aç" onPress={() => openMap(b)}>
-                <Icon ios="map" md="map" size={20} color="#ffffff" />
-              </GlassButton>
-              <GlassButton label="Paylaş" onPress={() => shareVenue(b)}>
-                <Icon ios="square.and.arrow.up" md="share" size={19} color="#ffffff" />
-              </GlassButton>
-            </View>
-          </View>
         </View>
 
-        <View style={{ backgroundColor: c.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, marginTop: -space[4], paddingTop: space[6], paddingHorizontal: space[4], gap: space[6], zIndex: 1 }}>
-          <Text color="inkMuted" variant="bodyLg">
-            {b.description}
-          </Text>
+        <View style={{ backgroundColor: c.surface, paddingTop: space[5], paddingHorizontal: space[4], gap: space[6], zIndex: 1 }}>
+          {/* Künye: kategori ve yer, ad, kısa tanım */}
+          <View style={{ gap: space[2] }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+              {rozet.premium ? <GoldBadge label="Premium" /> : null}
+              <Text variant="bodySm" color="inkMuted">
+                {getCategory(b.categoryId)?.name} · {district}, Amasya
+              </Text>
+            </View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
+              <Text variant="display" style={{ flexShrink: 1 }}>
+                {b.name}
+              </Text>
+              {rozet.maviTik.var ? <MaviTik size={22} /> : null}
+            </View>
+            <Text color="inkMuted" variant="bodyLg">
+              {b.description}
+            </Text>
+          </View>
+
+          {/* Eylemler: üç eşit hücre, ince çizgilerle ayrılmış */}
+          <View style={{ flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, borderColor: c.line }}>
+            <Eylem label={fav.isFav ? 'Kaydedildi' : 'Kaydet'} onPress={fav.toggle} accessibilityLabel={fav.isFav ? 'Favorilerden çıkar' : 'Favorilere ekle'}>
+              <HeartBurst active={fav.isFav} size={20} color={c.ink} />
+            </Eylem>
+            <View style={{ width: 1, backgroundColor: c.line, marginVertical: space[3] }} />
+            <Eylem label="Yol tarifi" onPress={() => openMap(b)}>
+              <Icon ios="map" md="map" size={20} color={c.ink} />
+            </Eylem>
+            <View style={{ width: 1, backgroundColor: c.line, marginVertical: space[3] }} />
+            <Eylem label="Paylaş" onPress={() => shareVenue(b)}>
+              <Icon ios="square.and.arrow.up" md="share" size={19} color={c.ink} />
+            </Eylem>
+          </View>
 
           {b.photo ? null : (
             <ScrollView horizontal contentContainerStyle={{ gap: space[2] }} showsHorizontalScrollIndicator={false}>
               {b.photoTones.map((t, i) => (
                 <View key={i} style={{ width: 88, borderRadius: radius.md, overflow: 'hidden' }}>
-                  <PhotoBox tone={t} ratio={1} />
+                  <PhotoBox tone={t} ratio={1} categoryId={b.categoryId} compact />
                 </View>
               ))}
             </ScrollView>
           )}
 
-          <Section overline="FIRSATLAR" title={`Kampanyalar (${live.length})`}>
+          <Section title="Kampanyalar" note={live.length ? `${live.length} yayında` : undefined}>
             {live.length === 0 ? <Text color="inkMuted">Şu an yayında kampanya yok.</Text> : null}
             {live.map((k) => (
               <Coupon key={k.id} campaign={k} featured={k.featured}>
-                <View style={{ flexDirection: 'row', gap: space[1], flexWrap: 'wrap' }}>
-                  {k.featured ? <GoldBadge label="Öne çıkan" /> : null}
-                  <EndsBadge campaign={k} />
-                </View>
+                {k.featured ? <GoldBadge label="Öne çıkan" /> : null}
                 <Text variant="title3">{k.title}</Text>
                 <Text variant="bodySm">{k.description}</Text>
                 {k.validDays ? (
@@ -206,29 +192,20 @@ function Detail({ slug }: { slug: string }) {
                 <Text variant="caption" color="inkMuted">
                   {formatDate(k.startsAt)} - {formatDate(k.endsAt)}
                 </Text>
+                <EndsBadge campaign={k} />
                 <KampanyaKullan business={b} campaign={k} />
               </Coupon>
             ))}
           </Section>
 
           <Section title="Bilgiler">
-            <View style={{ borderRadius: radius.lg, borderWidth: 1, borderColor: c.line, backgroundColor: c.surfaceRaised, padding: space[4], gap: space[4] }}>
-              <Info icon={{ ios: 'mappin.and.ellipse', md: 'location_on' }} label="Adres" value={b.address ? `${b.address}, ${district}` : `${district}, Amasya`} onPress={() => openMap(b)} />
-              {b.phone ? <Info icon={{ ios: 'phone', md: 'call' }} label="Telefon" value={b.phone} onPress={() => Linking.openURL(`tel:${b.phone.replace(/\s/g, '')}`)} /> : null}
-              {b.hours ? <Info icon={{ ios: 'clock', md: 'schedule' }} label="Çalışma saatleri" value={b.hours} /> : null}
+            <View style={{ borderTopWidth: 1, borderColor: c.line }}>
+              <Info label="Adres" value={b.address ? `${b.address}, ${district}` : `${district}, Amasya`} onPress={() => openMap(b)} />
+              {b.phone ? <Info label="Telefon" value={b.phone} onPress={() => Linking.openURL(`tel:${b.phone.replace(/\s/g, '')}`)} /> : null}
+              {b.hours ? <Info label="Saatler" value={b.hours} /> : null}
             </View>
           </Section>
 
-          <View style={{ flexDirection: 'row', gap: space[2] }}>
-            <Button
-              title={fav.isFav ? 'Favorilerde' : 'Favorilere ekle'}
-              icon={{ ios: fav.isFav ? 'heart.fill' : 'heart', md: 'favorite' }}
-              variant={fav.isFav ? 'secondary' : 'primary'}
-              onPress={fav.toggle}
-              style={{ flex: 1 }}
-            />
-            <Button title="Haritada aç" icon={{ ios: 'map', md: 'map' }} variant="outline" onPress={() => openMap(b)} style={{ flex: 1 }} />
-          </View>
           {Platform.OS === 'web' ? null : <View style={{ height: space[2] }} />}
         </View>
       </Animated.ScrollView>
@@ -236,21 +213,26 @@ function Detail({ slug }: { slug: string }) {
   );
 }
 
-function Info({ icon, label, value, onPress }: { icon: { ios: 'mappin.and.ellipse' | 'phone' | 'clock'; md: 'location_on' | 'call' | 'schedule' }; label: string; value: string; onPress?: () => void }) {
+function Info({ label, value, onPress }: { label: string; value: string; onPress?: () => void }) {
   const c = useColors();
   return (
-    <View style={{ flexDirection: 'row', gap: space[3], alignItems: 'flex-start' }}>
-      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.brandWash, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon ios={icon.ios} md={icon.md} size={16} color={c.brandText} />
-      </View>
-      <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="caption" color="inkMuted">
-          {label}
-        </Text>
-        <Text onPress={onPress} color={onPress ? 'brandText' : 'ink'}>
-          {value}
-        </Text>
-      </View>
+    <View style={{ flexDirection: 'row', gap: space[3], paddingVertical: space[3], borderBottomWidth: 1, borderColor: c.line }}>
+      <Text variant="bodySm" color="inkMuted" style={{ width: 72 }}>
+        {label}
+      </Text>
+      <Text onPress={onPress} color={onPress ? 'brandText' : 'ink'} style={{ flex: 1 }}>
+        {value}
+      </Text>
     </View>
+  );
+}
+
+/** Eylem hücresi: simge ve altında kısa yazı. */
+function Eylem({ label, onPress, accessibilityLabel, children }: { label: string; onPress: () => void; accessibilityLabel?: string; children: React.ReactNode }) {
+  return (
+    <PressableScale accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} haptic="light" onPress={onPress} style={{ flex: 1, alignItems: 'center', gap: 4, paddingVertical: space[3] }}>
+      {children}
+      <Text variant="caption">{label}</Text>
+    </PressableScale>
   );
 }

@@ -1,4 +1,3 @@
-import { LinearGradient } from 'expo-linear-gradient';
 import { Link } from 'expo-router';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
@@ -6,28 +5,37 @@ import { daysLeft, getCategory, getDistrict, type Business, type Campaign, type 
 import { useIsletmeRozeti } from '@/ekosistem/rozet';
 import { useFavorite } from '@/lib/use-favorite';
 import { openMap, shareVenue } from '@/lib/venue-actions';
-import { gradients, radius, shadow, space, useColors, useIsDark } from '@/theme';
-import { Badge } from './badge';
+import { radius, space, useColors } from '@/theme';
 import { MaviTik } from './ekosistem/mavi-tik';
-import { Icon } from './icon';
 import { PhotoBox } from './photo-box';
 import { PressableScale } from './pressable-scale';
 import { Text } from './text';
 
-export function EndsBadge({ campaign }: { campaign: Campaign }) {
+/** Bitişe kalan süre, düz yazı: "Bugün son gün", "3 gün kaldı". 7 günden uzaksa bitiş tarihi gösterilmez. */
+export function endsText(campaign: Campaign) {
   const d = daysLeft(campaign);
-  if (d <= 0) return <Badge label="Son gün" tone="danger" />;
-  if (d <= 3) return <Badge label={`Son ${d} gün`} tone="warning" />;
+  if (d <= 0) return 'Bugün son gün';
+  if (d === 1) return 'Yarın bitiyor';
+  if (d <= 7) return `${d} gün kaldı`;
   return null;
 }
 
-/** Altın vurgulu küçük rozet (Premium, Öne çıkan): yıldız simgesi + metin. */
+export function EndsBadge({ campaign }: { campaign: Campaign }) {
+  const t = endsText(campaign);
+  if (!t) return null;
+  return (
+    <Text variant="label" color="brandText">
+      {t}
+    </Text>
+  );
+}
+
+/** Küçük, düz altın etiket (Premium, Öne çıkan, Plus). */
 export function GoldBadge({ label }: { label: string }) {
   const c = useColors();
   return (
-    <View style={[{ alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: c.gold, borderRadius: radius.pill, paddingHorizontal: space[2], paddingVertical: 3 }, shadow.card]}>
-      <Icon ios="star.fill" md="star" size={11} color={c.onGold} />
-      <Text variant="caption" style={{ color: c.onGold, fontSize: 11, lineHeight: 14 }}>
+    <View style={{ alignSelf: 'flex-start', backgroundColor: c.gold, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 }}>
+      <Text variant="caption" style={{ color: c.onGold, fontSize: 11, lineHeight: 14, fontFamily: 'PlusJakartaSans_700Bold' }}>
         {label}
       </Text>
     </View>
@@ -42,52 +50,47 @@ export function campaignValue(k: Campaign) {
   return null;
 }
 
-/** Ana sayfadaki kafe ve restoran kartı: fotoğraf tüm kartı kaplar (4:5), bilgiler koyu örtünün üstünde. */
+/** Değeri olmayan kampanyalar (ikram, hediye) için kısa söz. */
+const valueOrWord = (k: Campaign) => campaignValue(k) ?? 'ikram';
+
+/** Mekan kartı: fotoğraf üstte, ad ve bilgiler altında (fotoğrafın üstüne yazı yok). */
 export function VenueCard({ business, liveCount, width }: { business: Business; liveCount: number; width?: number }) {
   const c = useColors();
-  const dark = useIsDark();
   const fav = useFavorite(business.id);
-  // Premium rozeti pakete, mavi tik paket + vergi levhası + yönetici kararına bağlı (ekosistem ayarları).
   const rozet = useIsletmeRozeti(business);
   const href = { pathname: '/isletme/[slug]', params: { slug: business.slug } } as const;
   const category = getCategory(business.categoryId)?.name;
+  const district = getDistrict(business.districtId)?.name;
 
   const card = (
     <PressableScale
       accessibilityRole="link"
-      accessibilityLabel={`${business.name}, ${getDistrict(business.districtId)?.name}`}
+      accessibilityLabel={`${business.name}, ${district}`}
       // Link asChild (Slot) dizi stil kabul etmez: düzleştir.
-      style={StyleSheet.flatten([
-        { width, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: c.surfaceSunken, borderWidth: dark ? 1 : 0, borderColor: c.line } satisfies ViewStyle,
-        shadow.card,
-      ])}>
-      <PhotoBox tone={business.photoTones[0]} photo={business.photo} ratio={4 / 5} label={category} />
-      <LinearGradient colors={gradients(c).scrim} locations={[0.35, 0.6, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
-      {rozet.premium ? (
-        <View style={{ position: 'absolute', top: space[2], left: space[2] }}>
-          <GoldBadge label="Premium" />
-        </View>
-      ) : null}
-      <View style={{ position: 'absolute', left: space[3], right: space[3], bottom: space[3], gap: 2 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 4 }}>
-          <Text variant="title3" numberOfLines={2} style={{ color: '#ffffff', flexShrink: 1 }}>
+      style={StyleSheet.flatten([{ width, gap: space[2] } satisfies ViewStyle])}>
+      <View style={{ borderRadius: radius.md, overflow: 'hidden', backgroundColor: c.surfaceSunken }}>
+        <PhotoBox tone={business.photoTones[0]} photo={business.photo} ratio={4 / 5} categoryId={business.categoryId} name={business.name} />
+        {rozet.premium ? (
+          <View style={{ position: 'absolute', top: space[2], left: space[2] }}>
+            <GoldBadge label="Premium" />
+          </View>
+        ) : null}
+      </View>
+      <View style={{ gap: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <Text variant="title3" numberOfLines={1} style={{ flexShrink: 1 }}>
             {business.name}
           </Text>
-          {rozet.maviTik.var ? (
-            <View style={{ marginBottom: 2 }}>
-              <MaviTik size={16} />
-            </View>
-          ) : null}
+          {rozet.maviTik.var ? <MaviTik size={14} /> : null}
         </View>
-        <Text variant="caption" numberOfLines={1} style={{ color: 'rgba(255,255,255,0.82)' }}>
-          {getDistrict(business.districtId)?.name} · {category}
+        <Text variant="caption" color="inkMuted" numberOfLines={1}>
+          {district} · {category}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: space[1] }}>
-          <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: liveCount > 0 ? c.gold : 'rgba(255,255,255,0.5)' }} />
-          <Text variant="label" style={{ color: liveCount > 0 ? '#ffffff' : 'rgba(255,255,255,0.7)', fontSize: 12 }}>
-            {liveCount > 0 ? `${liveCount} kampanya` : 'Şu an kampanya yok'}
+        {liveCount > 0 ? (
+          <Text variant="label" color="brandText" style={{ marginTop: 2 }}>
+            {liveCount} kampanya
           </Text>
-        </View>
+        ) : null}
       </View>
     </PressableScale>
   );
@@ -118,9 +121,9 @@ export function VenueCard({ business, liveCount, width }: { business: Business; 
   );
 }
 
-/** Kupon kenarındaki yarım daire çentik (zemin renginde daire, kart kenarı kırpar). */
+/** Kupon kenarındaki yarım daire çentik ("kes" buradan): zemin renginde daire, kart kenarını kırpar. */
 function Notch({ edge, x, color, border }: { edge: 'top' | 'bottom'; x: number; color: string; border: string }) {
-  const d = 18;
+  const d = 14;
   return (
     <View
       pointerEvents="none"
@@ -132,123 +135,135 @@ function Notch({ edge, x, color, border }: { edge: 'top' | 'bottom'; x: number; 
 /** Kesik çizgi (dikey). */
 function DashedLine({ color }: { color: string }) {
   return (
-    <View pointerEvents="none" style={{ width: 1, alignSelf: 'stretch', marginVertical: space[3], justifyContent: 'space-between', overflow: 'hidden' }}>
-      {Array.from({ length: 14 }, (_, i) => (
-        <View key={i} style={{ width: 1, height: 4, backgroundColor: color }} />
+    <View pointerEvents="none" style={{ width: 1, alignSelf: 'stretch', marginVertical: space[2], justifyContent: 'space-between', overflow: 'hidden' }}>
+      {Array.from({ length: 16 }, (_, i) => (
+        <View key={i} style={{ width: 1, height: 3, backgroundColor: color }} />
       ))}
     </View>
   );
 }
 
-const PHOTO_W = 104;
+const VALUE_W = 92;
 
-/** Kupon görünümlü kampanya kutusu (kart ve detay sayfası ortak). `photo` verilirse solda foto kısmı olur. */
+/**
+ * Kupon: solda büyük değer (%30, 1+1, 180 ₺), kesik çizgi, sağda içerik. Gölge ve degrade yok;
+ * öne çıkan kupon yalnızca altın kenar ve küçük etiketle ayrılır.
+ */
 export function Coupon({
   campaign,
   featured,
-  business,
   children,
   notchColor,
+  aside,
 }: {
   campaign: Campaign;
   featured?: boolean;
+  /** Eski kullanım uyumu için; fotoğraf artık kuponun içinde gösterilmez. */
   business?: Business;
   children: React.ReactNode;
   /** Çentik rengi: kartın durduğu zeminin rengi. */
   notchColor?: string;
+  /** Sağ kenarda küçük öğe (ör. küçük fotoğraf). */
+  aside?: React.ReactNode;
 }) {
   const c = useColors();
-  const dark = useIsDark();
-  const value = campaignValue(campaign);
-  const bg = featured ? c.goldSoft : c.surfaceRaised;
-  const edge = featured ? c.gold : dark ? c.line : c.line;
-  const leftW = business ? PHOTO_W : 84;
+  const value = valueOrWord(campaign);
+  const edge = featured ? c.gold : c.line;
+  const long = value.length > 4;
   return (
-    <View style={[{ flexDirection: 'row', borderRadius: radius.lg, backgroundColor: bg, borderWidth: 1, borderColor: featured ? c.gold : c.line, overflow: 'hidden', minHeight: 112 }, shadow.card]}>
-      {/* Sol kısım: fotoğraf + değer ya da yalnızca değer */}
-      <View style={{ width: leftW, alignSelf: 'stretch' }}>
-        {business ? (
-          <>
-            <PhotoBox tone={business.photoTones[0]} photo={business.photo} ratio={null} style={{ flex: 1 }} />
-            <LinearGradient colors={gradients(c).scrim} locations={[0, 0.45, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
-          </>
-        ) : (
-          <LinearGradient colors={featured ? [c.gold, c.gold] : gradients(c).brand} style={{ flex: 1 }} />
-        )}
-        {value ? (
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: business ? space[2] : undefined, top: business ? undefined : 0, height: business ? undefined : '100%', alignItems: 'center', justifyContent: 'center' }}>
-            <Text variant="title2" style={{ color: featured && !business ? c.onGold : '#ffffff', fontSize: value.length > 4 ? 18 : 22 }}>
-              {value}
-            </Text>
-          </View>
-        ) : null}
+    <View style={{ flexDirection: 'row', borderRadius: radius.md, backgroundColor: c.surfaceRaised, borderWidth: 1, borderColor: edge, minHeight: 96 }}>
+      <View style={{ width: VALUE_W, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space[1] }}>
+        <Text
+          variant={long || value === 'ikram' ? 'numeralSm' : 'numeral'}
+          color="brandText"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={{ fontSize: value === 'ikram' ? 20 : long ? 24 : 36, lineHeight: long || value === 'ikram' ? 26 : 38 }}>
+          {value}
+        </Text>
       </View>
-      <View style={{ width: 10 }} />
       <DashedLine color={featured ? c.gold : c.lineStrong} />
-      <View style={{ flex: 1, padding: space[3], paddingLeft: space[4], gap: space[1], justifyContent: 'center' }}>{children}</View>
-      <Notch edge="top" x={leftW + 5.5} color={notchColor ?? c.surface} border={edge} />
-      <Notch edge="bottom" x={leftW + 5.5} color={notchColor ?? c.surface} border={edge} />
+      <View style={{ flex: 1, padding: space[3], paddingLeft: space[4], gap: 3, justifyContent: 'center' }}>{children}</View>
+      {aside ? <View style={{ justifyContent: 'center', paddingRight: space[3] }}>{aside}</View> : null}
+      <Notch edge="top" x={VALUE_W} color={notchColor ?? c.surface} border={edge} />
+      <Notch edge="bottom" x={VALUE_W} color={notchColor ?? c.surface} border={edge} />
     </View>
   );
 }
 
-/** Kampanya kartı (kupon): işletme fotoğrafı solda, kesik çizgi, kampanya başlığı ve bitiş sağda. */
+/** Kampanya kartı (kupon): değer solda, başlık, işletme ve kalan süre ortada, küçük fotoğraf sağda. */
 export function CampaignCard({ campaign, featured }: { campaign: CampaignWithBusiness; featured?: boolean }) {
   const b = campaign.business;
   return (
     <Link href={{ pathname: '/isletme/[slug]', params: { slug: b.slug } }} asChild>
       <PressableScale accessibilityRole="link" accessibilityLabel={`${campaign.title}, ${b.name}`}>
-        <Coupon campaign={campaign} featured={featured} business={b}>
-          <View style={{ flexDirection: 'row', gap: space[1], flexWrap: 'wrap' }}>
-            {featured ? <GoldBadge label="Öne çıkan" /> : null}
-            <EndsBadge campaign={campaign} />
-          </View>
+        <Coupon
+          campaign={campaign}
+          featured={featured}
+          aside={
+            <View style={{ width: 52, height: 52, borderRadius: radius.sm, overflow: 'hidden' }}>
+              <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={1} categoryId={b.categoryId} compact />
+            </View>
+          }>
+          {featured ? <GoldBadge label="Öne çıkan" /> : null}
           <Text variant="title3" numberOfLines={2}>
             {campaign.title}
           </Text>
           <Text variant="bodySm" color="inkMuted" numberOfLines={1}>
             {b.name} · {getDistrict(b.districtId)?.name}
           </Text>
+          <EndsBadge campaign={campaign} />
         </Coupon>
       </PressableScale>
     </Link>
   );
 }
 
-/** Ana sayfa vitrin kartı: tam genişlik, fotoğraf arka planlı, büyük kampanya başlığı. iOS 18+'da detaya zoom geçişi. */
+/**
+ * Vitrin kartı: büyük fotoğraf, köşesinde eğik bir "damga" ile değer; başlık ve işletme fotoğrafın altında.
+ * iOS 18+'da detaya zoom geçişi.
+ */
 export function FeaturedCard({ campaign, width }: { campaign: CampaignWithBusiness; width: number }) {
   const c = useColors();
   const b = campaign.business;
-  const value = campaignValue(campaign);
+  const value = valueOrWord(campaign);
+  const ends = endsText(campaign);
   return (
     <Link href={{ pathname: '/isletme/[slug]', params: { slug: b.slug } }} asChild>
       <Link.AppleZoom>
-        <PressableScale
-          accessibilityRole="link"
-          accessibilityLabel={`Öne çıkan: ${campaign.title}, ${b.name}`}
-          style={StyleSheet.flatten([{ width, height: Math.round(width * 0.66), borderRadius: radius.xl, overflow: 'hidden', backgroundColor: c.surfaceSunken }, shadow.raised])}>
-          <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={null} style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }} />
-          <LinearGradient colors={gradients(c).scrim} locations={[0.2, 0.5, 1]} style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 }} pointerEvents="none" />
-          <View style={{ position: 'absolute', top: space[3], left: space[3], right: space[3], flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <GoldBadge label="Öne çıkan" />
-            {value ? (
-              <View style={{ backgroundColor: c.brand, borderRadius: radius.pill, paddingHorizontal: space[3], paddingVertical: space[1] }}>
-                <Text variant="label" color="onBrand">
-                  {value}
-                </Text>
-              </View>
-            ) : null}
+        <PressableScale accessibilityRole="link" accessibilityLabel={`Öne çıkan: ${campaign.title}, ${b.name}`} style={{ width, gap: space[3] }}>
+          <View style={{ borderRadius: radius.md, overflow: 'hidden', backgroundColor: c.surfaceSunken }}>
+            <PhotoBox tone={b.photoTones[0]} photo={b.photo} ratio={4 / 3} categoryId={b.categoryId} name={b.name} />
           </View>
-          <View style={{ position: 'absolute', left: space[4], right: space[4], bottom: space[4], gap: space[1] }}>
-            <Text variant="title1" numberOfLines={2} style={{ color: '#ffffff' }}>
+          {/* Damga: fotoğrafın sol alt köşesine taşan, hafif eğik değer etiketi */}
+          <View
+            style={{
+              position: 'absolute',
+              left: space[3],
+              top: width * 0.75 - 30,
+              backgroundColor: c.brand,
+              paddingHorizontal: space[3],
+              paddingVertical: space[1],
+              borderRadius: radius.sm,
+              transform: [{ rotate: '-4deg' }],
+            }}>
+            <Text variant="numeralSm" color="onBrand">
+              {value}
+            </Text>
+          </View>
+          <View style={{ gap: 2, paddingTop: space[2] }}>
+            <Text variant="title2" numberOfLines={2}>
               {campaign.title}
             </Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
-              <Text variant="bodySm" numberOfLines={1} style={{ color: 'rgba(255,255,255,0.88)', flexShrink: 1 }}>
-                {b.name} · {getDistrict(b.districtId)?.name}
-              </Text>
-              <EndsBadge campaign={campaign} />
-            </View>
+            <Text variant="bodySm" color="inkMuted" numberOfLines={1}>
+              {b.name} · {getDistrict(b.districtId)?.name}
+              {ends ? '  ' : ''}
+              {ends ? (
+                <Text variant="label" color="brandText">
+                  {ends}
+                </Text>
+              ) : null}
+            </Text>
           </View>
         </PressableScale>
       </Link.AppleZoom>

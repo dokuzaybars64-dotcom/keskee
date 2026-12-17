@@ -36,18 +36,23 @@ export function Screen({ children, scroll = true, contentStyle }: { children: Re
   );
 }
 
-/** Bölüm: isteğe bağlı küçük üst etiket (overline), başlık ve sağda eylem (ör. Tümünü gör). */
-export function Section({ title, overline, action, children }: { title: string; overline?: string; action?: ReactNode; children: ReactNode }) {
+/**
+ * Bölüm: başlık, isteğe bağlı kısa not (ör. "4 kampanya") ve sağda eylem (ör. Tümünü gör).
+ * Büyük harfli kırmızı üst etiket (overline) artık çizilmiyor, şablon gibi duruyordu: verilirse
+ * cümle düzenine çevrilip başlığın yanında soluk not olarak görünür.
+ */
+export function Section({ title, overline, note, action, children }: { title: string; overline?: string; note?: string; action?: ReactNode; children: ReactNode }) {
+  const side = note ?? (overline ? cumleDuzeni(overline) : undefined);
   return (
     <View style={{ gap: space[3] }}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', gap: space[3] }}>
-        <View style={{ flex: 1, gap: 2 }}>
-          {overline ? (
-            <Text variant="overline" color="brandText">
-              {overline}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[3] }}>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'baseline', gap: space[2], flexWrap: 'wrap' }}>
+          <Text variant="title2">{title}</Text>
+          {side ? (
+            <Text variant="bodySm" color="inkMuted">
+              {side}
             </Text>
           ) : null}
-          <Text variant="title2">{title}</Text>
         </View>
         {action}
       </View>
@@ -55,6 +60,11 @@ export function Section({ title, overline, action, children }: { title: string; 
     </View>
   );
 }
+
+const cumleDuzeni = (s: string) => {
+  const k = s.toLocaleLowerCase('tr');
+  return k.charAt(0).toLocaleUpperCase('tr') + k.slice(1);
+};
 
 /** "Tümünü gör" gibi bölüm eylemi: metin ve sağ ok simgesi. Link asChild içinde kullanılabilir. */
 export function SectionAction({ label, onPress, ...rest }: { label: string; onPress?: () => void } & Omit<PressableScaleProps, 'children'>) {

@@ -1,7 +1,7 @@
 {
   "ad": "SİPİNDEN tema",
-  "surum": 1,
-  "not": "React Native / Expo için düz değerler. Renkler açık (light) ve koyu (dark) tema için ayrı.",
+  "surum": 2,
+  "not": "React Native / Expo için düz değerler. Renkler açık (light) ve koyu (dark) tema için ayrı. Sürüm 2 (Yalıboyu): daha az yuvarlak köşe, gölgesiz kartlar, sıkı başlıklar, büyük rakamlar.",
   "colors": {
     "light": {
       "brand": "#e30a17",
@@ -80,25 +80,27 @@
   "typography": {
     "display": {
       "fontFamily": "PlusJakartaSans_800ExtraBold",
-      "fontSize": 32,
-      "lineHeight": 38,
-      "letterSpacing": -0.5
+      "fontSize": 34,
+      "lineHeight": 36,
+      "letterSpacing": -1.1
     },
     "title1": {
       "fontFamily": "PlusJakartaSans_800ExtraBold",
-      "fontSize": 26,
-      "lineHeight": 32,
-      "letterSpacing": -0.3
+      "fontSize": 28,
+      "lineHeight": 31,
+      "letterSpacing": -0.8
     },
     "title2": {
-      "fontFamily": "PlusJakartaSans_700Bold",
-      "fontSize": 20,
-      "lineHeight": 26
+      "fontFamily": "PlusJakartaSans_800ExtraBold",
+      "fontSize": 21,
+      "lineHeight": 25,
+      "letterSpacing": -0.5
     },
     "title3": {
       "fontFamily": "PlusJakartaSans_700Bold",
-      "fontSize": 17,
-      "lineHeight": 22
+      "fontSize": 16,
+      "lineHeight": 21,
+      "letterSpacing": -0.2
     },
     "bodyLg": {
       "fontFamily": "PlusJakartaSans_500Medium",
@@ -140,6 +142,18 @@
       "fontSize": 11,
       "lineHeight": 14,
       "letterSpacing": 1
+    },
+    "numeral": {
+      "fontFamily": "PlusJakartaSans_800ExtraBold",
+      "fontSize": 40,
+      "lineHeight": 40,
+      "letterSpacing": -2
+    },
+    "numeralSm": {
+      "fontFamily": "PlusJakartaSans_800ExtraBold",
+      "fontSize": 24,
+      "lineHeight": 26,
+      "letterSpacing": -1
     }
   },
   "spacing": {
@@ -154,10 +168,10 @@
     "12": 48
   },
   "radius": {
-    "sm": 8,
-    "md": 12,
-    "lg": 16,
-    "xl": 24,
+    "sm": 4,
+    "md": 8,
+    "lg": 10,
+    "xl": 14,
     "pill": 999
   },
   "size": {
@@ -169,33 +183,33 @@
   "shadow": {
     "card": {
       "shadowColor": "#3C0A0C",
-      "shadowOpacity": 0.08,
+      "shadowOpacity": 0,
       "shadowRadius": 12,
       "shadowOffset": {
         "width": 0,
         "height": 4
       },
-      "elevation": 2
+      "elevation": 0
     },
     "raised": {
       "shadowColor": "#3C0A0C",
-      "shadowOpacity": 0.12,
-      "shadowRadius": 24,
+      "shadowOpacity": 0.1,
+      "shadowRadius": 16,
       "shadowOffset": {
         "width": 0,
         "height": 8
       },
-      "elevation": 8
+      "elevation": 4
     },
     "brand": {
       "shadowColor": "#E30A17",
-      "shadowOpacity": 0.32,
+      "shadowOpacity": 0,
       "shadowRadius": 20,
       "shadowOffset": {
         "width": 0,
         "height": 8
       },
-      "elevation": 8
+      "elevation": 0
     }
   },
   "motion": {

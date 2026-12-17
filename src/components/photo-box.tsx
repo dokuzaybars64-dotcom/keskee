@@ -22,6 +22,12 @@ export function PhotoBox({
   label?: string;
   photo?: number | string;
   style?: StyleProp<ViewStyle>;
+  /** Fotoğraf yoksa yer tutucunun simgesi için kategori. */
+  categoryId?: string;
+  /** Fotoğraf yoksa yer tutucuda gösterilecek ad. */
+  name?: string;
+  /** Küçük boyut (liste küçük resmi): yer tutucuda yalnızca simge. */
+  compact?: boolean;
 }) {
   const c = useColors();
   const [loaded, setLoaded] = useState(false);
