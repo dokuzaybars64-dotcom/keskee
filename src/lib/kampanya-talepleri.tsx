@@ -23,6 +23,8 @@ export type KampanyaTalebi = {
   startsAt: string;
   endsAt: string;
   conditions?: string;
+  /** keskee Plus: yalnızca Plus üyeleri ya da Plus üyelerine önce (yayına girince açılış saati hesaplanır). */
+  plus?: 'ozel' | 'erken';
   status: TalepDurumu;
   /** İş yeri "Müşterilere bildirim gönder"i açık bıraktı mı (yalnızca Plus/Pro). */
   bildirim: boolean;

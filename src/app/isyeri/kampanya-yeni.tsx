@@ -5,11 +5,13 @@ import { Switch, View } from 'react-native';
 import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
 import { Chip } from '@/components/chip';
+import { SecimGrubu } from '@/components/ekosistem/form';
 import { Icon } from '@/components/icon';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import type { CampaignType } from '@/data';
+import { useAyarlar } from '@/ekosistem/ayarlar-context';
 import { useAuth } from '@/lib/auth';
 import { useIsletmeHesabi } from '@/lib/basvurular';
 import { useIsletmePaketi } from '@/lib/isletme-paketi';
@@ -31,6 +33,13 @@ export default function NewCampaign() {
   const { durum, ad, basvuru, business } = useIsletmeHesabi();
   const { ad: paketAdi, bildirimHakki } = useIsletmePaketi();
   const { ekle } = useKampanyaTalepleri();
+  const { ayarlar: a } = useAyarlar();
+  const [kimler, setKimler] = useState<'herkes' | 'ozel' | 'erken'>('herkes');
+  const kimSecenekleri = [
+    { id: 'herkes' as const, ad: 'Herkes' },
+    ...(a.plus.ozelKampanya ? [{ id: 'ozel' as const, ad: 'Yalnızca Plus üyeleri' }] : []),
+    ...(a.plus.erkenErisim ? [{ id: 'erken' as const, ad: `Plus’a ${a.plus.erkenSaat} saat önce` }] : []),
+  ];
   // Onay bekleyen ya da reddedilen iş yeri kampanya yayınlayamaz, yalnızca taslak kaydeder.
   const onayli = durum === 'onayli';
   const [f, setF] = useState({ title: '', description: '', type: 'yuzde' as CampaignType, value: '', startsAt: '', endsAt: '', conditions: '' });
@@ -66,6 +75,7 @@ export default function NewCampaign() {
       startsAt: f.startsAt,
       endsAt: f.endsAt,
       conditions: f.conditions.trim() || undefined,
+      plus: kimler === 'herkes' ? undefined : kimler,
       status: onayli ? 'onay-bekliyor' : 'taslak',
       bildirim: bildirimAcik,
     });
@@ -112,6 +122,19 @@ export default function NewCampaign() {
         <View style={{ flex: 1 }}><TextField label="Bitiş" value={f.endsAt} onChangeText={set('endsAt')} error={errors.endsAt} placeholder="2027-01-20" /></View>
       </View>
       <TextField label="Koşullar (isteğe bağlı)" value={f.conditions} onChangeText={set('conditions')} />
+
+      {kimSecenekleri.length > 1 ? (
+        <View style={{ gap: space[2] }}>
+          <SecimGrubu etiket="Kimler kullanabilsin" secenekler={kimSecenekleri} deger={kimler} onChange={setKimler} />
+          <Text variant="caption" color="inkMuted">
+            {kimler === 'ozel'
+              ? 'Herkes görür, yalnızca keskee Plus üyeleri kullanır. Sadık müşterinize küçük bir teşekkür.'
+              : kimler === 'erken'
+                ? `Kampanya yayına girince Plus üyeleri hemen, diğerleri ${a.plus.erkenSaat} saat sonra kullanır.`
+                : 'Kampanya yayına girdiği an herkese açılır.'}
+          </Text>
+        </View>
+      ) : null}
 
       {/* Bildirim: yalnızca Plus ve Pro paketlerde */}
       <View style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.xl, padding: space[4], gap: space[3], opacity: bildirimHakki ? 1 : 0.85 }}>

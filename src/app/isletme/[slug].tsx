@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { Button } from '@/components/button';
-import { Coupon, EndsBadge, GoldBadge } from '@/components/cards';
+import { Coupon, EndsBadge, GoldBadge, PlusIsareti } from '@/components/cards';
 import { MaviTik } from '@/components/ekosistem/mavi-tik';
 import { PressableScale } from '@/components/pressable-scale';
 import { HeartBurst } from '@/components/heart-burst';
@@ -168,6 +168,7 @@ function Detail({ slug }: { slug: string }) {
                 <PressableScale accessibilityRole="link" accessibilityLabel={`${k.title}, ayrıntılar ve kullan`}>
                   <Coupon campaign={k} featured={k.featured}>
                     {k.featured ? <GoldBadge label="Öne çıkan" /> : null}
+                    <PlusIsareti campaign={k} />
                     <Text variant="title3">{k.title}</Text>
                     <Text variant="bodySm" color="inkMuted" numberOfLines={2}>
                       {k.description}

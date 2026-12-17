@@ -7,7 +7,7 @@ import { Button } from '@/components/button';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
-import type { Business, Campaign } from '@/data';
+import { anYazi, plusKilidi, type Business, type Campaign } from '@/data';
 import { coinYaz } from '@/ekosistem/ayarlar';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
 import { useCuzdan } from '@/ekosistem/cuzdan';
@@ -32,7 +32,7 @@ export function KampanyaKullan({ business, campaign, buyuk }: { business: Busine
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { ayarlar, isletmeAyari } = useAyarlar();
-  const { kazan } = useCuzdan();
+  const { kazan, plusAktif } = useCuzdan();
   const [acik, setAcik] = useState(false);
   const [adim, setAdim] = useState<Adim>('tara');
   const [kod, setKod] = useState('');
@@ -43,6 +43,23 @@ export function KampanyaKullan({ business, campaign, buyuk }: { business: Busine
 
   // Kampanya kullanımı yalnızca keskee üyesi işletmelerde (sahibi olan) ve müşteri hesabında.
   if (!business.ownerId || (user && user.role !== 'musteri')) return null;
+
+  // Plus'a özel ya da erken erişimdeki kampanya: Plus olmayana kullanmak yerine Plus'a yönlendir.
+  const kilit = plusKilidi(campaign, plusAktif(user?.id));
+  if (kilit) {
+    const git = () => router.push(user ? '/plus' : '/giris');
+    const not = kilit.tur === 'ozel' ? 'Bu kampanyayı yalnızca keskee Plus üyeleri kullanabilir.' : `Herkese ${anYazi(kilit.acilis)} açılıyor; Plus üyeleri şimdiden kullanabilir.`;
+    return buyuk ? (
+      <View style={{ gap: space[2] }}>
+        <Button title="Plus ile kullan" variant="premium" size="lg" icon={{ ios: 'crown.fill', md: 'workspace_premium' }} onPress={git} />
+        <Text variant="caption" color="inkMuted">
+          {not}
+        </Text>
+      </View>
+    ) : (
+      <Button title="Plus ile kullan" variant="outline" size="sm" style={{ alignSelf: 'flex-start', marginTop: space[1] }} onPress={git} />
+    );
+  }
 
   const ac = () => {
     if (!user) return router.push('/giris');

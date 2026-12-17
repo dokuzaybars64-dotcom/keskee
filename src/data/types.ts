@@ -48,6 +48,13 @@ export type Campaign = {
   conditions?: string;
   featured: boolean;
   status: CampaignStatus;
+  /**
+   * keskee Plus ayrıcalığı. "ozel": yalnızca Plus üyeleri kullanır, diğerleri görür ama kullanamaz.
+   * "erken": Plus üyeleri hemen, herkes `herkeseAcilis` anından sonra kullanır.
+   */
+  plus?: 'ozel' | 'erken';
+  /** Erken erişimde kampanyanın herkese açıldığı an (ISO tarih-saat). */
+  herkeseAcilis?: string;
 };
 
 export type Role = 'musteri' | 'isyeri' | 'yonetici';

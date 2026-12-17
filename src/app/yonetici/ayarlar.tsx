@@ -43,6 +43,29 @@ export default function GenelAyarlar() {
         </Kutu>
       </Section>
 
+      <Section title="Plus ayrıcalıkları" overline="İŞLETMELERİN SEÇEBİLECEĞİ">
+        <Kutu>
+          <Anahtar
+            etiket="Plus’a özel kampanya"
+            aciklama="İşletme yeni kampanyada “Yalnızca Plus üyeleri”ni seçebilir. Diğer kullanıcılar kampanyayı görür, kullanamaz."
+            deger={a.plus.ozelKampanya}
+            onChange={(v) => guncelle((x) => ({ ...x, plus: { ...x.plus, ozelKampanya: v } }))}
+          />
+          <Anahtar
+            etiket="Erken erişim"
+            aciklama="İşletme “Plus’a önce”yi seçebilir: Plus üyeleri hemen, herkes aşağıdaki süre sonra kullanır."
+            deger={a.plus.erkenErisim}
+            onChange={(v) => guncelle((x) => ({ ...x, plus: { ...x.plus, erkenErisim: v } }))}
+          />
+          {a.plus.erkenErisim ? (
+            <SayiAlani etiket="Plus üyeleri ne kadar önce" birim="saat" tamSayi min={1} max={72} deger={a.plus.erkenSaat} onCommit={(n) => n != null && guncelle((x) => ({ ...x, plus: { ...x.plus, erkenSaat: n } }))} />
+          ) : null}
+          <Text variant="caption" color="inkMuted">
+            Kapatmak yalnızca yeni kampanyaları etkiler; yayındaki kampanyalar seçildiği gibi kalır.
+          </Text>
+        </Kutu>
+      </Section>
+
       <Section title="Ortak ödül paylaşımı" overline="İŞYERİ ÖDÜLLERİ">
         <Kutu>
           <SayiAlani

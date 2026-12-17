@@ -47,6 +47,34 @@ export function gecerlilikYazi(c: Campaign, simdi = new Date()): { metin: string
   return { metin: 'Bugünkü saati geçti', simdi: false };
 }
 
+export type PlusKilidi = { tur: 'ozel' } | { tur: 'erken'; acilis: Date };
+
+/**
+ * Kampanya bu kullanıcıya kilitli mi: Plus'a özelse ya da erken erişim süresi bitmediyse ve kullanıcı
+ * Plus üyesi değilse kilit döner; kullanabiliyorsa null.
+ */
+export function plusKilidi(c: Campaign, plusUye: boolean, simdi = new Date()): PlusKilidi | null {
+  if (plusUye || !c.plus) return null;
+  if (c.plus === 'ozel') return { tur: 'ozel' };
+  const acilis = c.herkeseAcilis ? new Date(c.herkeseAcilis) : null;
+  return acilis && acilis > simdi ? { tur: 'erken', acilis } : null;
+}
+
+/** Erken erişim hâlâ sürüyor mu (Plus üyesine "erken erişim" işareti göstermek için). */
+export const erkenErisimSuruyor = (c: Campaign, simdi = new Date()) =>
+  c.plus === 'erken' && !!c.herkeseAcilis && new Date(c.herkeseAcilis) > simdi;
+
+/** "bugün 18:00", "yarın 10:00", "22 Aralık 10:00". */
+export function anYazi(d: Date, simdi = new Date()) {
+  const saat = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  const gun = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const fark = Math.round((gun(d) - gun(simdi)) / 86_400_000);
+  if (fark === 0) return `bugün ${saat}`;
+  if (fark === 1) return `yarın ${saat}`;
+  const aylar = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  return `${d.getDate()} ${aylar[d.getMonth()]} ${saat}`;
+}
+
 const GUN_ADLARI = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
 /** Gün listesinin kısa yazısı: "Hafta içi", "Hafta sonu", "Salı, Perşembe". */

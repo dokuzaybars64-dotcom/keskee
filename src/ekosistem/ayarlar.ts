@@ -113,6 +113,15 @@ export type Ayarlar = {
     plusCarpan: number;
     plusAylikHediye: number;
   };
+  /** keskee Plus ayrıcalıkları: işletmelerin yeni kampanyada seçebileceği seçenekler. */
+  plus: {
+    /** İşletme "yalnızca Plus üyeleri" kampanyası açabilir. */
+    ozelKampanya: boolean;
+    /** İşletme "Plus üyelerine önce" (erken erişim) seçebilir. */
+    erkenErisim: boolean;
+    /** Erken erişimde Plus üyelerinin kaç saat önce kullanabildiği. */
+    erkenSaat: number;
+  };
   /** KeePara sekmesindeki paylaşım bilgileri. */
   keepara: {
     /** Hikayede etiketlenecek hesap (ör. @keskee). */
@@ -183,6 +192,7 @@ export const varsayilanAyarlar: Ayarlar = {
     plusCarpan: 1.5,
     plusAylikHediye: 100,
   },
+  plus: { ozelKampanya: true, erkenErisim: true, erkenSaat: 24 },
   keepara: { instagramHesabi: '@keskee', paylasimLinki: '' },
   magaza: varsayilanMagaza,
   bolgeler: {},
@@ -201,6 +211,7 @@ export function birlestir(kayitli: Partial<Ayarlar> | null | undefined): Ayarlar
     fiyat: { ...v.fiyat, ...kayitli.fiyat },
     coin: { ...v.coin, ...kayitli.coin },
     kazanim: { ...v.kazanim, ...kayitli.kazanim },
+    plus: { ...v.plus, ...kayitli.plus },
     keepara: { ...v.keepara, ...kayitli.keepara },
     magaza: kayitli.magaza ?? v.magaza,
     bolgeler: kayitli.bolgeler ?? {},

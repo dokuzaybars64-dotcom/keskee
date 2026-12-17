@@ -92,6 +92,11 @@ function TalepKarti({ t }: { t: KampanyaTalebi }) {
         {[t.isletmeAdi, getDistrict(t.districtId ?? '')?.name, `${formatDate(t.startsAt)} - ${formatDate(t.endsAt)}`].filter(Boolean).join(' · ')}
       </Text>
       {t.description ? <Text variant="bodySm">{t.description}</Text> : null}
+      {t.plus ? (
+        <Text variant="caption" color="goldText">
+          {t.plus === 'ozel' ? 'Yalnızca Plus üyeleri' : 'Plus üyelerine erken erişim'}
+        </Text>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
         <Icon ios={bildirimGidecek ? 'bell.badge.fill' : 'bell.slash'} md={bildirimGidecek ? 'notifications_active' : 'notifications_off'} size={14} color={bildirimGidecek ? c.brand : c.inkMuted} />
         <Text variant="caption" color={bildirimGidecek ? 'brandText' : 'inkMuted'}>

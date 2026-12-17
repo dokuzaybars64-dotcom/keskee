@@ -11,7 +11,8 @@ import { Icon } from '@/components/icon';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
-import { formatDate } from '@/data';
+import { CampaignCard } from '@/components/cards';
+import { formatDate, listCampaigns } from '@/data';
 import { coinYaz, plusYillikTasarruf, tl } from '@/ekosistem/ayarlar';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
 import { useBenimCuzdanim, useCuzdan } from '@/ekosistem/cuzdan';
@@ -33,12 +34,15 @@ export default function PlusEkrani() {
   if (!userId) return <Redirect href="/" />;
 
   const carpan = String(a.kazanim.plusCarpan).replace('.', ',');
+  const plusKampanyalari = listCampaigns().filter((k) => k.plus);
+  const ozelSayi = plusKampanyalari.filter((k) => k.plus === 'ozel').length;
+  const erkenSayi = plusKampanyalari.length - ozelSayi;
   const ayricaliklar = [
     `Çarkta günde ${a.cark.plusGunluk} çevirme hakkı (ücretsiz üyelikte ${a.cark.ucretsizGunluk})`,
     `Tüm ${a.coin.ad} kazanımlarında ${carpan} kat`,
     `Her ay ${coinYaz(a, a.kazanim.plusAylikHediye)} hediye`,
-    'Plus üyelerine özel kampanyalar (yakında)',
-    'Yeni kampanyalara erken erişim (yakında)',
+    `Plus üyelerine özel kampanyalar${ozelSayi ? ` (şu an ${ozelSayi})` : ''}`,
+    `Yeni kampanyaları herkesten ${a.plus.erkenSaat} saate kadar önce kullanma${erkenSayi ? ` (şu an ${erkenSayi})` : ''}`,
   ];
 
   const abone = (p: Plan | 'deneme') => {
@@ -81,6 +85,16 @@ export default function PlusEkrani() {
           ))}
         </View>
       </Section>
+
+      {plusKampanyalari.length > 0 ? (
+        <Section title={plus ? 'Senin için açık' : 'Plus ile açılanlar'} note={`${plusKampanyalari.length} kampanya`}>
+          <View style={{ gap: space[4] }}>
+            {plusKampanyalari.map((k) => (
+              <CampaignCard key={k.id} campaign={k} />
+            ))}
+          </View>
+        </Section>
+      ) : null}
 
       {plus ? (
         <View style={{ gap: space[2] }}>

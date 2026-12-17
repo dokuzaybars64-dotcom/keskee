@@ -5,14 +5,14 @@ import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { campaignValue, GoldBadge } from '@/components/cards';
+import { campaignValue, GoldBadge, PlusIsareti } from '@/components/cards';
 import { KampanyaKullan } from '@/components/ekosistem/kampanya-kullan';
 import { Icon } from '@/components/icon';
 import { PhotoBox } from '@/components/photo-box';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { campaignsForStaticParams, formatDate, gecerlilikYazi, getCampaign, getCategory, getDistrict, gunlerYazi, isLive, type CampaignWithBusiness } from '@/data';
+import { anYazi, campaignsForStaticParams, formatDate, gecerlilikYazi, getCampaign, getCategory, getDistrict, gunlerYazi, isLive, type CampaignWithBusiness } from '@/data';
 import { bolgeKazanimi, coinYaz } from '@/ekosistem/ayarlar';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
 import { bolgeOf } from '@/ekosistem/cuzdan';
@@ -100,6 +100,7 @@ function Detay({ k }: { k: CampaignWithBusiness }) {
                 </Text>
               ) : null}
             </View>
+            <PlusIsareti campaign={k} />
             {value ? (
               <Text variant="numeral" color="brandText" style={{ fontSize: 64, lineHeight: 64, letterSpacing: -3 }}>
                 {value}
@@ -151,6 +152,10 @@ function Detay({ k }: { k: CampaignWithBusiness }) {
             {k.saat ? <Satir label="Saat" value={`${k.saat.bas} - ${k.saat.bit}`} /> : null}
             <Satir label="Tarih" value={`${formatDate(k.startsAt)} - ${formatDate(k.endsAt)}`} />
             {k.conditions ? <Satir label="Koşullar" value={k.conditions} /> : null}
+            {k.plus === 'ozel' ? <Satir label="Kimler" value="Yalnızca keskee Plus üyeleri" /> : null}
+            {k.plus === 'erken' && k.herkeseAcilis && new Date(k.herkeseAcilis) > new Date() ? (
+              <Satir label="Kimler" value={`Plus üyeleri şimdi; herkese açılış ${anYazi(new Date(k.herkeseAcilis))}`} />
+            ) : null}
             {uye && kazanim > 0 ? <Satir label={ayarlar.coin.ad} value={`Kullanınca +${coinYaz(ayarlar, kazanim)}`} vurgu /> : null}
           </View>
 

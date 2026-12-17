@@ -1,12 +1,14 @@
 import { Link } from 'expo-router';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { daysLeft, gecerlilikYazi, getCategory, getDistrict, type Business, type Campaign, type CampaignWithBusiness } from '@/data';
+import { anYazi, daysLeft, erkenErisimSuruyor, gecerlilikYazi, getCategory, getDistrict, plusKilidi, type Business, type Campaign, type CampaignWithBusiness } from '@/data';
+import { useBenimCuzdanim } from '@/ekosistem/cuzdan';
 import { useIsletmeRozeti } from '@/ekosistem/rozet';
 import { useFavorite } from '@/lib/use-favorite';
 import { openMap, shareVenue } from '@/lib/venue-actions';
 import { radius, space, useColors } from '@/theme';
 import { MaviTik } from './ekosistem/mavi-tik';
+import { Icon } from './icon';
 import { PhotoBox } from './photo-box';
 import { PressableScale } from './pressable-scale';
 import { Text } from './text';
@@ -37,6 +39,34 @@ export function GoldBadge({ label }: { label: string }) {
     <View style={{ alignSelf: 'flex-start', backgroundColor: c.gold, borderRadius: radius.sm, paddingHorizontal: 6, paddingVertical: 2 }}>
       <Text variant="caption" style={{ color: c.onGold, fontSize: 11, lineHeight: 14, fontFamily: 'PlusJakartaSans_700Bold' }}>
         {label}
+      </Text>
+    </View>
+  );
+}
+
+/**
+ * keskee Plus işareti: küçük taç ve altın yazı. Plus'a özel kampanyada her zaman; erken erişimde
+ * Plus olmayana "herkese yarın 10:00", Plus üyesine "erken erişim" yazar. Erken erişim bitince yok.
+ */
+export function PlusIsareti({ campaign }: { campaign: Campaign }) {
+  const c = useColors();
+  const { plus } = useBenimCuzdanim();
+  if (!campaign.plus) return null;
+  const kilit = plusKilidi(campaign, plus);
+  const metin =
+    campaign.plus === 'ozel'
+      ? 'Plus’a özel'
+      : kilit?.tur === 'erken'
+        ? `Plus’ta şimdi · herkese ${anYazi(kilit.acilis)}`
+        : erkenErisimSuruyor(campaign)
+          ? 'Plus erken erişim'
+          : null;
+  if (!metin) return null;
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+      <Icon ios="crown.fill" md="workspace_premium" size={12} color={c.goldText} />
+      <Text variant="caption" color="goldText" style={{ fontFamily: 'PlusJakartaSans_700Bold' }}>
+        {metin}
       </Text>
     </View>
   );
@@ -209,6 +239,7 @@ export function CampaignCard({ campaign, featured, mesafe }: { campaign: Campaig
             </View>
           }>
           {featured ? <GoldBadge label="Öne çıkan" /> : null}
+          <PlusIsareti campaign={campaign} />
           <Text variant="title3" numberOfLines={2}>
             {campaign.title}
           </Text>

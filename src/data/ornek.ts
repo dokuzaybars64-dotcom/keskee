@@ -70,6 +70,14 @@ export const businesses: Business[] = [
   { id: 'b10', ownerId: 'u-10', slug: 'goynucek-kahvalti', name: 'Yayla Kahvaltı', districtId: 'd6', categoryId: 'kahvalti', description: 'Köy tereyağı ve bal ile kahvaltı.', address: 'Çarşı Mah.', phone: '0358 000 00 10', hours: '08:00 - 14:00', photoTones: [4, 5], premium: false, status: 'onayli', konum: { lat: 40.399, lng: 35.524 } },
 ];
 
+/** Erken erişim örneği hep "yakında açılıyor" görünsün: yarın saat 10:00. */
+const yarinOnda = () => {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(10, 0, 0, 0);
+  return d.toISOString();
+};
+
 export const campaigns: Campaign[] = [
   { id: 'c1', businessId: 'b1', title: 'Filtre kahve %30 indirimli', description: 'Hafta içi 14:00 - 17:00 arası tüm filtre kahvelerde.', type: 'yuzde', value: 30, startsAt: '2026-12-01', endsAt: '2027-01-15', validDays: 'Pazartesi - Cuma', gunler: [1, 2, 3, 4, 5], saat: { bas: '14:00', bit: '17:00' }, featured: true, status: 'yayinda' },
   { id: 'c2', businessId: 'b1', title: 'Tatlı yanına çay bizden', description: 'Her tatlı siparişine bir bardak çay ücretsiz.', type: 'diger', startsAt: '2026-12-10', endsAt: '2026-12-31', featured: false, status: 'yayinda' },
@@ -82,6 +90,8 @@ export const campaigns: Campaign[] = [
   { id: 'c9', businessId: 'b8', title: 'Gözleme + çay 120 TL', description: 'Hafta sonu kahvaltı saatlerinde.', type: 'sabit-fiyat', value: 120, startsAt: '2026-12-01', endsAt: '2027-03-01', validDays: 'Cumartesi, Pazar', gunler: [6, 0], saat: { bas: '08:00', bit: '12:00' }, featured: false, status: 'yayinda' },
   { id: 'c10', businessId: 'b9', title: '2 pide alana ayranlar bedava', description: 'Masada servis için geçerli.', type: 'diger', startsAt: '2026-12-01', endsAt: '2027-01-31', featured: false, status: 'yayinda' },
   { id: 'c11', businessId: 'b10', title: 'Kahvaltıda %10 indirim', description: 'Hafta içi her gün.', type: 'yuzde', value: 10, startsAt: '2026-12-01', endsAt: '2027-02-15', gunler: [1, 2, 3, 4, 5], featured: false, status: 'yayinda' },
+  { id: 'c14', businessId: 'b3', title: 'Hafta sonu tüm tatlılarda %40', description: 'Vitrindeki bütün tatlılar, paket dahil.', type: 'yuzde', value: 40, startsAt: '2026-12-01', endsAt: '2027-01-31', validDays: 'Cumartesi, Pazar', gunler: [6, 0], featured: false, status: 'yayinda', plus: 'ozel' },
+  { id: 'c15', businessId: 'b4', title: 'İki kişilik serpme kahvaltı 450 ₺', description: 'Kale manzaralı terasta, sınırsız çayla.', type: 'sabit-fiyat', value: 450, startsAt: '2026-12-15', endsAt: '2027-01-31', conditions: 'Hafta sonu rezervasyonla.', featured: false, status: 'yayinda', plus: 'erken', herkeseAcilis: yarinOnda() },
   { id: 'c12', businessId: 'b1', title: 'Yılbaşı menüsü', description: 'Onay bekleyen örnek kampanya.', type: 'diger', startsAt: '2026-12-25', endsAt: '2027-01-01', featured: false, status: 'onay-bekliyor' },
   { id: 'c13', businessId: 'b2', title: 'Kasım menüsü', description: 'Süresi dolmuş örnek kampanya.', type: 'sabit-fiyat', value: 150, startsAt: '2026-11-01', endsAt: '2026-11-30', featured: false, status: 'suresi-doldu' },
 ];
