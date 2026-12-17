@@ -1,35 +1,36 @@
-import { Redirect, router, Stack, type Href } from 'expo-router';
-import { useState } from 'react';
+import { Redirect, router, Stack } from 'expo-router';
 import { View } from 'react-native';
 
-import { Badge } from '@/components/badge';
 import { Button } from '@/components/button';
-import { Chip } from '@/components/chip';
-import { Icon } from '@/components/icon';
-import { PressableScale } from '@/components/pressable-scale';
-import { Screen } from '@/components/screen';
+import { Screen, Section } from '@/components/screen';
 import { Text } from '@/components/text';
-import { EkosistemMenusu } from '@/components/yonetici/ekosistem-menusu';
-import { KampanyaOnaylari } from '@/components/yonetici/kampanya-onaylari';
-import { formatDate, getCategory, getDistrict } from '@/data';
+import { Kisayol } from '@/components/yonetici/ekosistem-menusu';
+import { iller, toplamIlce } from '@/data/turkiye';
+import { formatYuzde, sansToplami, tl } from '@/ekosistem/ayarlar';
+import { useAyarlar } from '@/ekosistem/ayarlar-context';
+import { useKanitlar } from '@/ekosistem/kanitlar';
 import { useAuth } from '@/lib/auth';
-import { durumEtiketi, useBasvurular, type BasvuruDurumu } from '@/lib/basvurular';
-import { radius, space, useColors } from '@/theme';
+import { useBasvurular } from '@/lib/basvurular';
+import { useKampanyaTalepleri } from '@/lib/kampanya-talepleri';
+import { space } from '@/theme';
 
-const filtreler: { id: BasvuruDurumu; label: string }[] = [
-  { id: 'beklemede', label: 'Bekleyen' },
-  { id: 'onayli', label: 'Onaylanan' },
-  { id: 'reddedildi', label: 'Reddedilen' },
-];
-
-/** Yönetici: üye iş yeri başvuruları. */
-export default function Basvurular() {
-  const c = useColors();
+/**
+ * Yönetici ana sayfası. Tek uzun sayfa yerine iki grup kısayol: onay bekleyen işler (sayaçlı) ve
+ * yönetim bölümleri. Her bölüm kendi sayfasında açılır.
+ */
+export default function YoneticiAnaSayfa() {
   const { user, signOut } = useAuth();
+  const { ayarlar: a } = useAyarlar();
   const { basvurular } = useBasvurular();
-  const [filtre, setFiltre] = useState<BasvuruDurumu>('beklemede');
+  const { talepler } = useKampanyaTalepleri();
+  const { kanitlar } = useKanitlar();
   if (user?.role !== 'yonetici') return <Redirect href="/giris" />;
-  const liste = basvurular.filter((b) => b.status === filtre);
+
+  const bekleyenBasvuru = basvurular.filter((b) => b.status === 'beklemede').length;
+  const bekleyenKampanya = talepler.filter((t) => t.status === 'onay-bekliyor').length;
+  const bekleyenKanit = kanitlar.filter((k) => k.durum === 'bekliyor').length;
+  const ozelBolge = Object.values(a.bolgeler).filter((b) => Object.keys(b.kazanim).length > 0).length;
+  const toplamBekleyen = bekleyenBasvuru + bekleyenKampanya + bekleyenKanit;
 
   return (
     <Screen>
@@ -48,50 +49,26 @@ export default function Basvurular() {
           ),
         }}
       />
-      <EkosistemMenusu />
-      <KampanyaOnaylari />
-      <Text variant="title3">Üye iş yeri başvuruları</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
-        {filtreler.map((f) => (
-          <Chip
-            key={f.id}
-            label={`${f.label} (${basvurular.filter((b) => b.status === f.id).length})`}
-            selected={filtre === f.id}
-            onPress={() => setFiltre(f.id)}
-          />
-        ))}
-      </View>
-      {liste.length === 0 ? (
-        <Text color="inkMuted">Bu listede başvuru yok.</Text>
-      ) : (
-        <View style={{ gap: space[3] }}>
-          {liste.map((b) => {
-            const d = durumEtiketi[b.status];
-            return (
-              <PressableScale
-                key={b.id}
-                accessibilityRole="button"
-                accessibilityLabel={`${b.businessName} başvurusu, ${d.label}`}
-                onPress={() => router.push(`/yonetici/${b.id}` as Href)}
-                style={{ borderWidth: 1, borderColor: c.line, borderRadius: radius.lg, padding: space[4], gap: space[1], backgroundColor: c.surfaceRaised }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space[2] }}>
-                  <Text variant="title3" style={{ flex: 1 }}>{b.businessName}</Text>
-                  <Badge label={d.label} tone={d.tone} />
-                </View>
-                <Text variant="caption" color="inkMuted">
-                  {[getCategory(b.categoryId)?.name, getDistrict(b.districtId)?.name, formatDate(b.createdAt)].filter(Boolean).join(' · ')}
-                </Text>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[1] }}>
-                  <Icon ios={b.document ? 'doc.text.fill' : 'doc.text'} md="description" size={14} color={b.document ? c.success : c.inkMuted} />
-                  <Text variant="caption" color={b.document ? 'success' : 'inkMuted'}>
-                    {b.document ? 'Vergi levhası yüklendi' : 'Örnek başvuru (levha yok)'}
-                  </Text>
-                </View>
-              </PressableScale>
-            );
-          })}
+      <Text color="inkMuted">{toplamBekleyen > 0 ? `${toplamBekleyen} iş onayını bekliyor.` : 'Onay bekleyen iş yok.'}</Text>
+
+      <Section title="Onay bekleyenler">
+        <View style={{ gap: space[2] }}>
+          <Kisayol ios="person.badge.plus" md="person_add" baslik="Üye iş yeri başvuruları" alt="Vergi levhası kontrolü, onay ve red" href="/yonetici/basvurular" sayi={bekleyenBasvuru} />
+          <Kisayol ios="megaphone" md="campaign" baslik="Kampanya onayları" alt="İş yerlerinin yayına göndermek istediği kampanyalar" href="/yonetici/kampanyalar" sayi={bekleyenKampanya} />
+          <Kisayol ios="photo.on.rectangle" md="photo_library" baslik={`${a.coin.ad} gönderileri`} alt="Google Haritalar yorumu ve Instagram hikayesi ekran görüntüleri" href="/yonetici/keepara-onaylari" sayi={bekleyenKanit} />
         </View>
-      )}
+      </Section>
+
+      <Section title="Yönetim">
+        <View style={{ gap: space[2] }}>
+          <Kisayol ios="map" md="map" baslik="Bölgeler" alt={`${iller.length} il · ${toplamIlce} ilçe${ozelBolge ? ` · ${ozelBolge} bölgede özel miktar` : ''}`} href="/yonetici/bolgeler" />
+          <Kisayol ios="star.circle" md="stars" baslik={a.coin.ad} alt="Coin adı, kazanma miktarları, sınırlar, paylaşım" href="/yonetici/keepara" />
+          <Kisayol ios="bag" md="shopping_bag" baslik={`${a.coin.ad} mağazası`} alt={`${a.magaza.filter((m) => m.aktif).length} aktif ödül`} href="/yonetici/magaza" />
+          <Kisayol ios="gift" md="redeem" baslik="Çark ödülleri" alt={`${a.cark.oduller.filter((o) => o.aktif).length} aktif ödül · şans toplamı %${formatYuzde(sansToplami(a.cark.oduller))}`} href="/yonetici/cark" />
+          <Kisayol ios="storefront" md="storefront" baslik="İşletme ayarları" alt="Paket, mavi tik, kurucu üye, ödül bedeli, doğrulama" href="/yonetici/isletmeler" />
+          <Kisayol ios="slider.horizontal.3" md="tune" baslik="Genel ayarlar" alt={`Plus ${tl(a.fiyat.plusAylik)} · Pro ${tl(a.fiyat.proAylik)} · çark hakları · kurucu üye`} href="/yonetici/ayarlar" />
+        </View>
+      </Section>
     </Screen>
   );
 }

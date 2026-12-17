@@ -96,7 +96,15 @@ export default function RootLayout() {
           <Stack.Screen name="plus" options={{ title: 'keskee Plus' }} />
           <Stack.Screen name="isyeri/kampanya-yeni" options={{ title: 'Yeni kampanya' }} />
           <Stack.Screen name="isyeri/paketler" options={{ title: 'Paketler' }} />
-          <Stack.Screen name="yonetici/index" options={{ title: 'Başvurular', headerBackVisible: false }} />
+          <Stack.Screen name="yonetici/index" options={{ title: 'Yönetim', headerBackVisible: false }} />
+          <Stack.Screen name="yonetici/basvurular" options={{ title: 'Başvurular' }} />
+          <Stack.Screen name="yonetici/kampanyalar" options={{ title: 'Kampanya onayları' }} />
+          <Stack.Screen name="yonetici/keepara-onaylari" options={{ title: 'Gönderiler' }} />
+          <Stack.Screen name="yonetici/keepara" options={{ title: 'KeePara' }} />
+          <Stack.Screen name="yonetici/magaza" options={{ title: 'Mağaza' }} />
+          <Stack.Screen name="yonetici/bolgeler" options={{ title: 'Bölgeler' }} />
+          <Stack.Screen name="yonetici/bolge/[il]/index" options={{ title: 'İl' }} />
+          <Stack.Screen name="yonetici/bolge/[il]/[ilce]" options={{ title: 'İlçe' }} />
           <Stack.Screen name="yonetici/[id]" options={{ title: 'Başvuru' }} />
           <Stack.Screen name="yonetici/ayarlar" options={{ title: 'Genel ayarlar' }} />
           <Stack.Screen name="yonetici/cark" options={{ title: 'Çark ödülleri' }} />
