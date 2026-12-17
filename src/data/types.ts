@@ -24,6 +24,8 @@ export type Business = {
   photo?: number | string;
   premium: boolean;
   status: BusinessStatus;
+  /** Mekanın konumu (yakınımda sıralaması için). İşletme panelden seçecek; yoksa mesafe gösterilmez. */
+  konum?: { lat: number; lng: number };
 };
 
 export type CampaignType = 'yuzde' | 'sabit-fiyat' | 'bir-alana-bir' | 'diger';
@@ -39,6 +41,10 @@ export type Campaign = {
   startsAt: string; // YYYY-MM-DD
   endsAt: string; // YYYY-MM-DD
   validDays?: string;
+  /** Geçerli günler: 0 Pazar … 6 Cumartesi. Yoksa her gün. */
+  gunler?: number[];
+  /** Geçerli saat aralığı ("14:00"-"17:00"). Yoksa gün boyu. */
+  saat?: { bas: string; bit: string };
   conditions?: string;
   featured: boolean;
   status: CampaignStatus;

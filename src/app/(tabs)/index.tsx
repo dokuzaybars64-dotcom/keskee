@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Appear } from "@/components/appear";
 import { CampaignCard, VenueCard } from "@/components/cards";
 import { AmasyaCizgi } from "@/components/amasya-cizgi";
-import { TabText } from "@/components/chip";
+import { Chip, TabText } from "@/components/chip";
 import { EmptyState } from "@/components/empty-state";
 import { FeaturedCarousel } from "@/components/featured-carousel";
 import { Icon } from "@/components/icon";
@@ -18,10 +18,13 @@ import {
   categories,
   getDistrict,
   listBusinesses,
+  mesafeMetre,
+  mesafeYaz,
   listCampaigns,
   listFeatured,
 } from "@/data";
 import { useAuth } from "@/lib/auth";
+import { useKonum } from "@/lib/konum";
 import { radius, space, typography, useColors } from "@/theme";
 
 const GUNLER = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
@@ -41,6 +44,8 @@ export default function Home() {
   const districtId = user?.districtId;
   const [categoryId, setCategoryId] = useState<string | undefined>();
   const [query, setQuery] = useState("");
+  const [bugun, setBugun] = useState(false);
+  const yakin = useKonum();
   const [ready, setReady] = useState(firstPaintDone);
   const searching = query.trim().length > 0;
 
@@ -53,9 +58,18 @@ export default function Home() {
     return () => clearTimeout(t);
   }, [ready]);
 
-  const filter = { districtId, categoryId, query };
-  const featured = listFeatured(filter);
-  const venues = listBusinesses(filter);
+  const filter = { districtId, categoryId, query, bugun };
+  // Yakınımda açıkken konumu bilinen mekanlar yakından uzağa, konumu olmayanlar sonda.
+  const uzaklik = (b: { konum?: { lat: number; lng: number } }) =>
+    yakin.konum && b.konum ? mesafeMetre(yakin.konum, b.konum) : undefined;
+  const yakinaGore = <T,>(list: T[], b: (x: T) => { konum?: { lat: number; lng: number } }) =>
+    yakin.acik ? [...list].sort((x, y) => (uzaklik(b(x)) ?? Infinity) - (uzaklik(b(y)) ?? Infinity)) : list;
+  const mesafeOf = (b: { konum?: { lat: number; lng: number } }) => {
+    const m = uzaklik(b);
+    return m === undefined ? undefined : mesafeYaz(m);
+  };
+  const featured = yakinaGore(listFeatured(filter), (k) => k.business);
+  const venues = yakinaGore(listBusinesses(filter), (b) => b);
   const matchingCampaigns = listCampaigns(filter);
   const latest = matchingCampaigns.slice(0, 4);
   const place = districtId ? getDistrict(districtId)?.name : "Amasya";
@@ -178,6 +192,16 @@ export default function Home() {
           ))}
         </ScrollView>
 
+        {/* Hızlı süzgeçler: yakınımda (konum izniyle) ve bugün kullanılabilenler */}
+        <View style={{ flexDirection: "row", gap: space[2], marginTop: -space[3] }}>
+          <Chip
+            label={yakin.durum === "bekliyor" ? "Konum alınıyor…" : "Yakınımda"}
+            selected={yakin.durum !== "kapali"}
+            onPress={() => (yakin.durum === "kapali" ? void yakin.ac() : yakin.kapat())}
+          />
+          <Chip label="Bugün geçerli" selected={bugun} onPress={() => setBugun((v) => !v)} />
+        </View>
+
         {!searching && featured.length > 0 ? (
           <Section title="Bu hafta öne çıkanlar">
             <FeaturedCarousel items={featured} />
@@ -196,7 +220,7 @@ export default function Home() {
               <View style={{ gap: space[3] }}>
                 {matchingCampaigns.map((k, i) => (
                   <Appear key={k.id} index={i}>
-                    <CampaignCard campaign={k} featured={k.featured} />
+                    <CampaignCard campaign={k} featured={k.featured} mesafe={mesafeOf(k.business)} />
                   </Appear>
                 ))}
               </View>
@@ -206,7 +230,7 @@ export default function Home() {
 
         <Section
           title="Mekanlar"
-          note={searching ? `${venues.length} sonuç` : `${venues.length} yer`}
+          note={searching ? `${venues.length} sonuç` : `${venues.length} yer${yakin.acik ? ", yakından uzağa" : ""}`}
         >
           {!ready ? (
             <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: space[3], rowGap: space[5] }}>
@@ -219,16 +243,20 @@ export default function Home() {
           ) : venues.length === 0 ? (
             <EmptyState
               icon={{ ios: searching ? "magnifyingglass" : "storefront", md: searching ? "search_off" : "storefront" }}
-              title={searching ? "Mekan bulunamadı" : "Henüz üye iş yeri yok"}
+              title={searching ? "Mekan bulunamadı" : bugun ? "Bugün geçerli kampanya yok" : "Henüz üye iş yeri yok"}
               description={
                 searching
                   ? `“${query.trim()}” için mekan bulunamadı.`
-                  : "Bu seçimde henüz üye iş yeri yok. Başka bir kategori seç."
+                  : bugun
+                    ? "Bu seçimde bugün kullanılabilen kampanya yok. Yarın yine bak ya da tüm günleri göster."
+                    : "Bu seçimde henüz üye iş yeri yok. Başka bir kategori seç."
               }
               action={
                 searching
                   ? { title: "Aramayı temizle", onPress: () => setQuery("") }
-                  : categoryId
+                  : bugun
+                    ? { title: "Tüm günleri göster", onPress: () => setBugun(false) }
+                    : categoryId
                     ? { title: "Her şeyi göster", onPress: () => setCategoryId(undefined) }
                     : undefined
               }
@@ -243,7 +271,7 @@ export default function Home() {
                   index={i}
                   style={{ flexBasis: "45%", flexGrow: 1, maxWidth: "49%" }}
                 >
-                  <VenueCard business={b} liveCount={b.liveCampaigns.length} />
+                  <VenueCard business={b} liveCount={b.liveCampaigns.length} mesafe={mesafeOf(b)} />
                 </Appear>
               ))}
             </View>
@@ -280,7 +308,7 @@ export default function Home() {
               <View style={{ gap: space[3] }}>
                 {latest.map((k, i) => (
                   <Appear key={k.id} index={i}>
-                    <CampaignCard campaign={k} />
+                    <CampaignCard campaign={k} mesafe={mesafeOf(k.business)} />
                   </Appear>
                 ))}
               </View>

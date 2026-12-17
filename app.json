@@ -27,6 +27,12 @@
     "plugins": [
       "expo-router",
       [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yakınındaki kampanyaları mesafeye göre sıralamak için konumunu yalnızca uygulama açıkken kullanıyoruz."
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#E30A17",

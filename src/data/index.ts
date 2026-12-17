@@ -20,7 +20,60 @@ export const getDistrict = (id: string) => districts.find((d) => d.id === id);
 export const getDistrictBySlug = (slug: string) => districts.find((d) => d.slug === slug);
 export const getCategory = (id: string) => categories.find((c) => c.id === id);
 
-export type Filter = { districtId?: string; categoryId?: string; query?: string };
+export type Filter = { districtId?: string; categoryId?: string; query?: string; /** Yalnızca bugün kullanılabilenler. */ bugun?: boolean };
+
+const dk = (hhmm: string) => {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + (m || 0);
+};
+
+/** Kampanya bugün kullanılabilir mi: gün uyuyor ve (saat varsa) bitiş saati geçmemiş. */
+export function bugunGecerli(c: Campaign, simdi = new Date()) {
+  if (!isLive(c)) return false;
+  if (c.gunler && !c.gunler.includes(simdi.getDay())) return false;
+  if (c.saat && simdi.getHours() * 60 + simdi.getMinutes() >= dk(c.saat.bit)) return false;
+  return true;
+}
+
+/** Bugünkü durum yazısı: "Şimdi geçerli", "14:00'te başlıyor", "Bugün geçerli değil"; saat yoksa null. */
+export function gecerlilikYazi(c: Campaign, simdi = new Date()): { metin: string; simdi: boolean } | null {
+  if (!isLive(c)) return null;
+  const gunUyar = !c.gunler || c.gunler.includes(simdi.getDay());
+  if (!gunUyar) return { metin: 'Bugün geçerli değil', simdi: false };
+  if (!c.saat) return c.gunler ? { metin: 'Bugün geçerli', simdi: true } : null;
+  const n = simdi.getHours() * 60 + simdi.getMinutes();
+  if (n < dk(c.saat.bas)) return { metin: `Bugün ${c.saat.bas}'te başlıyor`, simdi: false };
+  if (n < dk(c.saat.bit)) return { metin: `Şimdi geçerli, ${c.saat.bit}'e kadar`, simdi: true };
+  return { metin: 'Bugünkü saati geçti', simdi: false };
+}
+
+const GUN_ADLARI = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+/** Gün listesinin kısa yazısı: "Hafta içi", "Hafta sonu", "Salı, Perşembe". */
+export function gunlerYazi(gunler?: number[]) {
+  if (!gunler || gunler.length === 7) return 'Her gün';
+  const s = [...gunler].sort().join(',');
+  if (s === '1,2,3,4,5') return 'Hafta içi';
+  if (s === '0,6') return 'Hafta sonu';
+  return [...gunler].sort((a, b) => ((a + 6) % 7) - ((b + 6) % 7)).map((g) => GUN_ADLARI[g]).join(', ');
+}
+
+/** İki nokta arası mesafe (metre, haversine). */
+export function mesafeMetre(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
+  const R = 6371000;
+  const r = (x: number) => (x * Math.PI) / 180;
+  const dLat = r(b.lat - a.lat);
+  const dLng = r(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** "350 m", "1,2 km", "18 km". */
+export function mesafeYaz(m: number) {
+  if (m < 1000) return `${Math.max(50, Math.round(m / 50) * 50)} m`;
+  if (m < 10000) return `${(m / 1000).toFixed(1).replace('.', ',')} km`;
+  return `${Math.round(m / 1000)} km`;
+}
 
 const norm = (s: string | undefined) => (s ?? '').toLocaleLowerCase('tr');
 
@@ -42,6 +95,7 @@ export function listCampaigns(f: Filter = {}): CampaignWithBusiness[] {
     .map((c) => ({ ...c, business: getBusiness(c.businessId)! }))
     .filter((c) => c.business && matches(c.business, f))
     .filter((c) => !q || norm(c.title).includes(q) || norm(c.description).includes(q) || businessHas(c.business, q))
+    .filter((c) => !f.bugun || bugunGecerli(c))
     .sort((a, b) => a.endsAt.localeCompare(b.endsAt));
 }
 
@@ -53,7 +107,8 @@ export function listBusinesses(f: Filter = {}) {
   const q = norm(f.query?.trim());
   return businesses
     .filter((b) => matches(b, f) && (!q || businessHas(b, q)))
-    .map((b) => ({ ...b, liveCampaigns: campaigns.filter((c) => c.businessId === b.id && isLive(c)) }));
+    .map((b) => ({ ...b, liveCampaigns: campaigns.filter((c) => c.businessId === b.id && (f.bugun ? bugunGecerli(c) : isLive(c))) }))
+    .filter((b) => !f.bugun || b.liveCampaigns.length > 0);
 }
 
 /** Tek kampanya (işletmesiyle); yayında değilse de döner, ekran durumunu kendisi gösterir. */

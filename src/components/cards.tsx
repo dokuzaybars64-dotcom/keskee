@@ -1,7 +1,7 @@
 import { Link } from 'expo-router';
 import { Platform, StyleSheet, View, type ViewStyle } from 'react-native';
 
-import { daysLeft, getCategory, getDistrict, type Business, type Campaign, type CampaignWithBusiness } from '@/data';
+import { daysLeft, gecerlilikYazi, getCategory, getDistrict, type Business, type Campaign, type CampaignWithBusiness } from '@/data';
 import { useIsletmeRozeti } from '@/ekosistem/rozet';
 import { useFavorite } from '@/lib/use-favorite';
 import { openMap, shareVenue } from '@/lib/venue-actions';
@@ -54,7 +54,7 @@ export function campaignValue(k: Campaign) {
 const valueOrWord = (k: Campaign) => campaignValue(k) ?? 'ikram';
 
 /** Mekan kartı: fotoğraf üstte, ad ve bilgiler altında (fotoğrafın üstüne yazı yok). */
-export function VenueCard({ business, liveCount, width }: { business: Business; liveCount: number; width?: number }) {
+export function VenueCard({ business, liveCount, width, mesafe }: { business: Business; liveCount: number; width?: number; /** "350 m" gibi; Yakınımda açıkken. */ mesafe?: string }) {
   const c = useColors();
   const fav = useFavorite(business.id);
   const rozet = useIsletmeRozeti(business);
@@ -84,6 +84,7 @@ export function VenueCard({ business, liveCount, width }: { business: Business; 
           {rozet.maviTik.var ? <MaviTik size={14} /> : null}
         </View>
         <Text variant="caption" color="inkMuted" numberOfLines={1}>
+          {mesafe ? `${mesafe} · ` : ''}
           {district} · {category}
         </Text>
         {liveCount > 0 ? (
@@ -192,8 +193,10 @@ export function Coupon({
 }
 
 /** Kampanya kartı (kupon): değer solda, başlık, işletme ve kalan süre ortada, küçük fotoğraf sağda. */
-export function CampaignCard({ campaign, featured }: { campaign: CampaignWithBusiness; featured?: boolean }) {
+export function CampaignCard({ campaign, featured, mesafe }: { campaign: CampaignWithBusiness; featured?: boolean; mesafe?: string }) {
+  const c = useColors();
   const b = campaign.business;
+  const gecerlilik = gecerlilikYazi(campaign);
   return (
     <Link href={{ pathname: '/kampanya/[id]', params: { id: campaign.id } }} asChild>
       <PressableScale accessibilityRole="link" accessibilityLabel={`${campaign.title}, ${b.name}`}>
@@ -210,8 +213,13 @@ export function CampaignCard({ campaign, featured }: { campaign: CampaignWithBus
             {campaign.title}
           </Text>
           <Text variant="bodySm" color="inkMuted" numberOfLines={1}>
-            {b.name} · {getDistrict(b.districtId)?.name}
+            {b.name} · {mesafe ?? getDistrict(b.districtId)?.name}
           </Text>
+          {gecerlilik ? (
+            <Text variant="caption" style={{ color: gecerlilik.simdi ? c.success : c.inkMuted }}>
+              {gecerlilik.metin}
+            </Text>
+          ) : null}
           <EndsBadge campaign={campaign} />
         </Coupon>
       </PressableScale>

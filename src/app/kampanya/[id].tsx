@@ -12,7 +12,7 @@ import { PhotoBox } from '@/components/photo-box';
 import { PressableScale } from '@/components/pressable-scale';
 import { Screen } from '@/components/screen';
 import { Text } from '@/components/text';
-import { campaignsForStaticParams, formatDate, getCampaign, getCategory, getDistrict, isLive, type CampaignWithBusiness } from '@/data';
+import { campaignsForStaticParams, formatDate, gecerlilikYazi, getCampaign, getCategory, getDistrict, gunlerYazi, isLive, type CampaignWithBusiness } from '@/data';
 import { bolgeKazanimi, coinYaz } from '@/ekosistem/ayarlar';
 import { useAyarlar } from '@/ekosistem/ayarlar-context';
 import { bolgeOf } from '@/ekosistem/cuzdan';
@@ -68,6 +68,7 @@ function Detay({ k }: { k: CampaignWithBusiness }) {
   const value = campaignValue(k);
   const kalan = useKalan(k.endsAt);
   const canli = isLive(k);
+  const gecerlilik = gecerlilikYazi(k);
   const bolge = bolgeOf(b.districtId);
   const kazanim = bolgeKazanimi(ayarlar, bolge.ilId, bolge.ilceId).kampanya;
   const uye = !!b.ownerId;
@@ -93,6 +94,11 @@ function Detay({ k }: { k: CampaignWithBusiness }) {
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}>
               {k.featured ? <GoldBadge label="Öne çıkan" /> : null}
               {!canli ? <Text variant="label" color="inkMuted">Süresi doldu</Text> : null}
+              {gecerlilik ? (
+                <Text variant="label" style={{ color: gecerlilik.simdi ? c.success : c.inkMuted }}>
+                  {gecerlilik.metin}
+                </Text>
+              ) : null}
             </View>
             {value ? (
               <Text variant="numeral" color="brandText" style={{ fontSize: 64, lineHeight: 64, letterSpacing: -3 }}>
@@ -141,7 +147,8 @@ function Detay({ k }: { k: CampaignWithBusiness }) {
 
           {/* Ayrıntılar */}
           <View style={{ borderTopWidth: 1, borderColor: c.line }}>
-            {k.validDays ? <Satir label="Günler" value={k.validDays} /> : null}
+            {k.gunler || k.validDays ? <Satir label="Günler" value={k.gunler ? gunlerYazi(k.gunler) : k.validDays!} /> : null}
+            {k.saat ? <Satir label="Saat" value={`${k.saat.bas} - ${k.saat.bit}`} /> : null}
             <Satir label="Tarih" value={`${formatDate(k.startsAt)} - ${formatDate(k.endsAt)}`} />
             {k.conditions ? <Satir label="Koşullar" value={k.conditions} /> : null}
             {uye && kazanim > 0 ? <Satir label={ayarlar.coin.ad} value={`Kullanınca +${coinYaz(ayarlar, kazanim)}`} vurgu /> : null}
